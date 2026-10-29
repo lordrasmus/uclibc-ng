@@ -3673,6 +3673,11 @@ typedef Elf32_Addr Elf32_Conflict;
 /* Keep this the last entry.  */
 #define R_XTENSA_NUM		77
 
+/* C6X Phdr p_type: the exception index table, as PT_ARM_EXIDX on ARM.
+   Not in the TI ABI; GNU ld emits it so that the unwinder can find the
+   table of a loaded module.  */
+#define PT_C6000_EXIDX	0x70000001
+
 /* C6X specific relocs */
 #define R_C6000_NONE		0
 #define R_C6000_ABS32		1

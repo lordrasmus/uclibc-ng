@@ -6,6 +6,7 @@
 #
 
 CSRC-y := brk.c syscall.c prctl.c
+CSRC-$(UCLIBC_FORMAT_DSBT_ELF) += find_exidx.c
 
 SSRC-y := __longjmp.S bsd-_setjmp.S bsd-setjmp.S clone.S setjmp.S _vfork.S
 
