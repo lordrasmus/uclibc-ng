@@ -274,11 +274,73 @@ _dl_parse_lazy_relocation_information
 	_dl_parse(rpnt->dyn, NULL, rel_addr, rel_size, _dl_do_lazy_reloc);
 }
 
+/* Point personality routines in the unwind tables past their PLT stubs:
+   the unwinder calls them with its own B14, a DSBT stub needs ours.  */
+#define PLT_LDW_B14_B2	0x0100006e	/* ldw .d2t2 *+b14(ucst15),b2 */
+#define PLT_B_B2	0x00080362	/* b .s2 b2 */
+
+static unsigned long *
+prel31_target (unsigned long *p)
+{
+	return (unsigned long *) ((unsigned long) p + (*p << 1));
+}
+
+static void
+_dl_c6x_fix_personality (struct elf_resolve *tpnt, struct r_scope_elem *scope)
+{
+	ElfW(Phdr) *ph = tpnt->ppnt;
+	unsigned long *exidx = NULL, *end, *pr, *slot;
+	ELF_RELOC *rel;
+	ElfW(Sym) *symtab = (ElfW(Sym) *) tpnt->dynamic_info[DT_SYMTAB];
+	char *strtab = (char *) tpnt->dynamic_info[DT_STRTAB];
+	unsigned long nrel, i, addr;
+	int n;
+
+	for (n = 0; n < tpnt->n_phent; n++, ph++)
+		if (ph->p_type == PT_C6000_EXIDX) {
+			exidx = (unsigned long *) DL_RELOC_ADDR (tpnt->loadaddr, ph->p_vaddr);
+			end = exidx + ph->p_memsz / 4;
+		}
+	if (exidx == NULL || !tpnt->dynamic_info[DT_JMPREL])
+		return;
+
+	for (; exidx < end; exidx += 2) {
+		/* EXIDX_CANTUNWIND, or the table entry is inline */
+		if (exidx[1] == 1 || (exidx[1] & 0x80000000))
+			continue;
+		pr = prel31_target (&exidx[1]);
+		/* a compact model entry */
+		if (*pr & 0x80000000)
+			continue;
+		slot = prel31_target (pr);
+		if ((slot[0] & 0xff8000ff) != PLT_LDW_B14_B2 || slot[4] != PLT_B_B2)
+			continue;
+		addr = (unsigned long) tpnt->dsbt_table + ((slot[0] >> 8) & 0x7fff) * 4;
+
+		rel = (ELF_RELOC *) tpnt->dynamic_info[DT_JMPREL];
+		nrel = tpnt->dynamic_info[DT_PLTRELSZ] / sizeof (ELF_RELOC);
+		for (i = 0; i < nrel; i++, rel++)
+			if (DL_RELOC_ADDR (tpnt->loadaddr, rel->r_offset) == addr)
+				break;
+		if (i == nrel)
+			continue;
+		addr = (unsigned long) _dl_find_hash (strtab
+				+ symtab[ELF_R_SYM (rel->r_info)].st_name,
+				scope, tpnt, ELF_RTYPE_CLASS_PLT, NULL);
+		if (addr)
+			*pr = ((addr - (unsigned long) pr) >> 1) & 0x7fffffff;
+	}
+}
+
 int
 _dl_parse_relocation_information
 (struct dyn_elf *rpnt, struct r_scope_elem *scope, unsigned long rel_addr, unsigned long rel_size)
 {
-	return _dl_parse(rpnt->dyn, scope, rel_addr, rel_size, _dl_do_reloc);
+	int ret = _dl_parse(rpnt->dyn, scope, rel_addr, rel_size, _dl_do_reloc);
+
+	if (ret == 0)
+		_dl_c6x_fix_personality (rpnt->dyn, scope);
+	return ret;
 }
 
 /* We don't have copy relocs.  */

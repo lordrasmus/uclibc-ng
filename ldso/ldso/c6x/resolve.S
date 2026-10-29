@@ -42,6 +42,25 @@ _dl_linux_resolve:
 	stdw .d2t1	A5:A4, *B15--
 	stdw .d2t2	B3:B2, *B15--
 	stdw .d2t1	A3:A2, *B15--
+	; __c6xabi_get_tp may be called through the PLT and must not
+	; change more than A4: keep what the resolver may use as well
+	stdw .d2t1	A1:A0, *B15--
+	stdw .d2t1	A17:A16, *B15--
+	stdw .d2t1	A19:A18, *B15--
+	stdw .d2t1	A21:A20, *B15--
+	stdw .d2t1	A23:A22, *B15--
+	stdw .d2t1	A25:A24, *B15--
+	stdw .d2t1	A27:A26, *B15--
+	stdw .d2t1	A29:A28, *B15--
+	stdw .d2t1	A31:A30, *B15--
+	stdw .d2t2	B17:B16, *B15--
+	stdw .d2t2	B19:B18, *B15--
+	stdw .d2t2	B21:B20, *B15--
+	stdw .d2t2	B23:B22, *B15--
+	stdw .d2t2	B25:B24, *B15--
+	stdw .d2t2	B27:B26, *B15--
+	stdw .d2t2	B29:B28, *B15--
+	stdw .d2t2	B31:B30, *B15--
 
 	; call lookup routine
 	MV .S1X		B1, A4		; arg 1: module id
@@ -49,6 +68,23 @@ _dl_linux_resolve:
 	CALLP .S2	_dl_linux_resolver, B3	; returns &f in A4
 	MV .S2X		A4,B0            ; &f
 
+	lddw .d2t2	*++B15, B31:B30
+	lddw .d2t2	*++B15, B29:B28
+	lddw .d2t2	*++B15, B27:B26
+	lddw .d2t2	*++B15, B25:B24
+	lddw .d2t2	*++B15, B23:B22
+	lddw .d2t2	*++B15, B21:B20
+	lddw .d2t2	*++B15, B19:B18
+	lddw .d2t2	*++B15, B17:B16
+	lddw .d2t1	*++B15, A31:A30
+	lddw .d2t1	*++B15, A29:A28
+	lddw .d2t1	*++B15, A27:A26
+	lddw .d2t1	*++B15, A25:A24
+	lddw .d2t1	*++B15, A23:A22
+	lddw .d2t1	*++B15, A21:A20
+	lddw .d2t1	*++B15, A19:A18
+	lddw .d2t1	*++B15, A17:A16
+	lddw .d2t1	*++B15, A1:A0
 	lddw .d2t1	*++B15, A3:A2
 	lddw .d2t2	*++B15, B3:B2
 	lddw .d2t1	*++B15, A5:A4
