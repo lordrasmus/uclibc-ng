@@ -578,7 +578,7 @@ extern void __wait_lookup_done (void) attribute_hidden;
 #ifdef SHARED
 # define PTHREAD_STATIC_FN_REQUIRE(name)
 #else
-# define PTHREAD_STATIC_FN_REQUIRE(name) __asm__ (".globl " #name);
+# define PTHREAD_STATIC_FN_REQUIRE(name) __asm__ (".globl " __LABEL_PREFIX__ #name);
 #endif
 
 
