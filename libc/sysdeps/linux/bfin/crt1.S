@@ -97,6 +97,8 @@ __start:
 /*	Copy argv pointer into R2 -- which its final resting place */
 	R2 = P0;
 
+	/* The stack starts at argc.  */
+	P2 = SP;
 	SP += -28;
 
 #ifndef __BFIN_FDPIC__
