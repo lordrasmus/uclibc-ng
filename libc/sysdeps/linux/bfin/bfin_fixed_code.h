@@ -48,7 +48,7 @@ uint32_t bfin_atomic_cas32(uint32_t *__bfin_ptr, uint32_t __bfin_exp, uint32_t _
 		: "=q0" (__bfin_ret), "=m" (*__bfin_ptr)
 		: [__bfin_func] "a" (ATOMIC_CAS32), "q1" (__bfin_exp), "q2" (__bfin_newval),
 		  "qA" (__bfin_ptr), "m" (*__bfin_ptr)
-		: "RETS", "memory"
+		: "CC", "RETS", "memory"
 	);
 	return __bfin_ret;
 }
