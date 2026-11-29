@@ -18,8 +18,6 @@
  ;
 #define __ASSEMBLY__
 
-	; int _clone(int (*fn)(void *arg), void *child_stack, int flags, void *arg);
-
 #include <asm/errno.h>
 #include <sys/syscall.h>
 
