@@ -15,16 +15,23 @@ int
 clone (int (*fn)(void *arg), void *child_stack, int flags, void *arg, ...)
 {
 	long rval = -1;
-	int *ptid, *ctid;
-	void *tls;
+	int *ptid = NULL, *ctid = NULL;
+	void *tls = NULL;
 	va_list ap;
 
 	va_start(ap, arg);
-	ptid = va_arg(ap, int *);
-	tls = va_arg(ap, void *);
-	ctid = va_arg(ap, int *);
+	/* Read only the arguments flags asks for: LinuxThreads passes none. */
+	if (flags & (CLONE_PARENT_SETTID | CLONE_SETTLS | CLONE_CHILD_SETTID
+		     | CLONE_CHILD_CLEARTID)) {
+		ptid = va_arg(ap, int *);
+		if (flags & (CLONE_SETTLS | CLONE_CHILD_SETTID
+			     | CLONE_CHILD_CLEARTID)) {
+			tls = va_arg(ap, void *);
+			if (flags & (CLONE_CHILD_SETTID | CLONE_CHILD_CLEARTID))
+				ctid = va_arg(ap, int *);
+		}
+	}
 	va_end(ap);
-
 
 	if (fn && child_stack) {
 
