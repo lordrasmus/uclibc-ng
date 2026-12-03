@@ -58,31 +58,30 @@ License along with the GNU C Library; if not, see
 	"mov	1, %%g1;"						\
 	"1:"
 
-#define INTERNAL_SYSCALL_NCS(name, err, nr, args...) 		\
-({                                               		\
-            register long __o0 __asm__("o0");            	\
-	    register long __g1 __asm__("g1") = name;		\
-            LOAD_ARGS_##nr(args)                           	\
-								\
-            __asm__ __volatile__( __SYSCALL_STRING          	\
-                : "=r" (__g1), "=r" (__o0)                   	\
-                : "0" (__g1), "1" (__o0) ASM_ARGS_##nr       	\
-                : __SYSCALL_CLOBBERS );	                    	\
-            __o0;					    	\
+/* All arguments are evaluated before any register is bound: an
+   argument with a function call in it would clobber %g1 and %o0-%o5.  */
+#define INTERNAL_SYSCALL_NCS(name, err, nr, args...)			\
+({									\
+	long __sc_name = (long) (name);					\
+	LOAD_ARGS_##nr (args)						\
+	register long __g1 __asm__ ("g1") = __sc_name;			\
+	LOAD_REGS_##nr							\
+	__asm__ __volatile__ (__SYSCALL_STRING				\
+		: "=r" (__g1), ASM_O0_##nr (__o0)			\
+		: "0" (__g1) ASM_ARGS_##nr				\
+		: __SYSCALL_CLOBBERS);					\
+	__o0;								\
 })
 
 #define INLINE_CLONE_SYSCALL(arg1,arg2,arg3,arg4,arg5)			\
 ({									\
-	register long __o0 __asm__ ("o0") = (long)(arg1);		\
-	register long __o1 __asm__ ("o1") = (long)(arg2);		\
-	register long __o2 __asm__ ("o2") = (long)(arg3);		\
-	register long __o3 __asm__ ("o3") = (long)(arg4);		\
-	register long __o4 __asm__ ("o4") = (long)(arg5);		\
+	LOAD_ARGS_5 (arg1, arg2, arg3, arg4, arg5)			\
 	register long __g1 __asm__ ("g1") = __NR_clone;			\
+	LOAD_REGS_5							\
 	__asm __volatile (__SYSCALL_STRING :				\
-			  "=r" (__g1), "=r" (__o0), "=r" (__o1)	:	\
-			  "0" (__g1), "1" (__o0), "2" (__o1),		\
-			  "r" (__o2), "r" (__o3), "r" (__o4) :		\
+			  "=r" (__g1), "+r" (__o0), "+r" (__o1)	:	\
+			  "0" (__g1), "r" (__o2), "r" (__o3),		\
+			  "r" (__o4) :					\
 			  __SYSCALL_CLOBBERS);				\
 	if (INTERNAL_SYSCALL_ERROR_P (__o0, __g1))			\
 	  {		     			       		   	\
@@ -97,30 +96,49 @@ License along with the GNU C Library; if not, see
 })
 
 #define LOAD_ARGS_0()
+#define LOAD_ARGS_1(a1)							\
+	long __sc_a1 = (long) (a1);
+#define LOAD_ARGS_2(a1, a2)						\
+	LOAD_ARGS_1 (a1) long __sc_a2 = (long) (a2);
+#define LOAD_ARGS_3(a1, a2, a3)						\
+	LOAD_ARGS_2 (a1, a2) long __sc_a3 = (long) (a3);
+#define LOAD_ARGS_4(a1, a2, a3, a4)					\
+	LOAD_ARGS_3 (a1, a2, a3) long __sc_a4 = (long) (a4);
+#define LOAD_ARGS_5(a1, a2, a3, a4, a5)					\
+	LOAD_ARGS_4 (a1, a2, a3, a4) long __sc_a5 = (long) (a5);
+#define LOAD_ARGS_6(a1, a2, a3, a4, a5, a6)				\
+	LOAD_ARGS_5 (a1, a2, a3, a4, a5) long __sc_a6 = (long) (a6);
+
+#define LOAD_REGS_0							\
+	register long __o0 __asm__ ("o0");
+#define LOAD_REGS_1							\
+	register long __o0 __asm__ ("o0") = __sc_a1;
+#define LOAD_REGS_2							\
+	LOAD_REGS_1 register long __o1 __asm__ ("o1") = __sc_a2;
+#define LOAD_REGS_3							\
+	LOAD_REGS_2 register long __o2 __asm__ ("o2") = __sc_a3;
+#define LOAD_REGS_4							\
+	LOAD_REGS_3 register long __o3 __asm__ ("o3") = __sc_a4;
+#define LOAD_REGS_5							\
+	LOAD_REGS_4 register long __o4 __asm__ ("o4") = __sc_a5;
+#define LOAD_REGS_6							\
+	LOAD_REGS_5 register long __o5 __asm__ ("o5") = __sc_a6;
+
+/* Without arguments %o0 is only an output.  */
+#define ASM_O0_0	"=r"
+#define ASM_O0_1	"+r"
+#define ASM_O0_2	"+r"
+#define ASM_O0_3	"+r"
+#define ASM_O0_4	"+r"
+#define ASM_O0_5	"+r"
+#define ASM_O0_6	"+r"
+
 #define ASM_ARGS_0
-#define LOAD_ARGS_1(o0) \
-    __o0 = (long)o0;     \
-    LOAD_ARGS_0()
-#define ASM_ARGS_1 ASM_ARGS_0, "r" (__o0)
-#define LOAD_ARGS_2(o0, o1)			\
-  register long __o1 __asm__ ("o1") = (long) (o1);	\
-  LOAD_ARGS_1 (o0)
+#define ASM_ARGS_1
 #define ASM_ARGS_2	ASM_ARGS_1, "r" (__o1)
-#define LOAD_ARGS_3(o0, o1, o2)			\
-  register long __o2 __asm__ ("o2") = (long) (o2);	\
-  LOAD_ARGS_2 (o0, o1)
 #define ASM_ARGS_3	ASM_ARGS_2, "r" (__o2)
-#define LOAD_ARGS_4(o0, o1, o2, o3)		\
-  register long __o3 __asm__ ("o3") = (long) (o3);	\
-  LOAD_ARGS_3 (o0, o1, o2)
 #define ASM_ARGS_4	ASM_ARGS_3, "r" (__o3)
-#define LOAD_ARGS_5(o0, o1, o2, o3, o4)		\
-  register long __o4 __asm__ ("o4") = (long) (o4);	\
-  LOAD_ARGS_4 (o0, o1, o2, o3)
 #define ASM_ARGS_5	ASM_ARGS_4, "r" (__o4)
-#define LOAD_ARGS_6(o0, o1, o2, o3, o4, o5)	\
-  register long __o5 __asm__ ("o5") = (long) (o5);	\
-  LOAD_ARGS_5 (o0, o1, o2, o3, o4)
 #define ASM_ARGS_6	ASM_ARGS_5, "r" (__o5)
 
 #endif /* __ASSEMBLER__ */
