@@ -113,7 +113,7 @@ objclean-y += CLEAN_libpthread/nptl/sysdeps/unix/sysv/linux
 headers_clean-y += HEADERCLEAN_libpthread/nptl/sysdeps/unix/sysv/linux
 
 CFLAGS-pthread_getcpuclockid.c = -I$(top_srcdir)librt
-CFLAGS-pt-pread_pwrite.c = -I$(top_srcdir)libc/sysdeps/linux/$(NPTL_ARCH) \
+CFLAGS-pt-pread_pwrite.c = -I$(top_srcdir)libc/sysdeps/linux/$(TARGET_ARCH) \
 			    -I$(top_srcdir)libc/sysdeps/linux/common
 CFLAGS-mq_notify.c = -I$(top_srcdir)librt
 CFLAGS-timer_create.c = -I$(top_srcdir)librt
