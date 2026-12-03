@@ -3,7 +3,7 @@
 # Copyright (C) 2017 Waldemar Brodkorb <wbx@uclibc-ng.org>
 # Licensed under the LGPL v2.1, see the file COPYING.LIB in this tarball.
 
-CSRC-y := __syscall_error.c sigaction.c
+CSRC-y := __syscall_error.c sigaction.c longjmp.c
 SSRC-y := __longjmp.S setjmp.S bsd-setjmp.S bsd-_setjmp.S brk.S fork.S \
 	syscall.S pipe.S vfork.S clone.S sigreturn_stub.S
 
