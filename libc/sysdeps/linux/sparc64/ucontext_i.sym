@@ -1,6 +1,12 @@
-UC_LINK		0
-__UC_SIGMASK	16
-UC_M_PC		40
-UC_M_NPC	48
-UC_SIGMASK	536
-SIGMASK_WORDS	16
+#include <stddef.h>
+#include <signal.h>
+#include <sys/ucontext.h>
+
+--
+
+UC_LINK		offsetof (ucontext_t, uc_link)
+__UC_SIGMASK	offsetof (ucontext_t, __uc_sigmask)
+UC_M_PC		offsetof (ucontext_t, uc_mcontext.mc_gregs[MC_PC])
+UC_M_NPC	offsetof (ucontext_t, uc_mcontext.mc_gregs[MC_NPC])
+UC_SIGMASK	offsetof (ucontext_t, uc_sigmask)
+SIGMASK_WORDS	(sizeof (__sigset_t) / sizeof (unsigned long))
