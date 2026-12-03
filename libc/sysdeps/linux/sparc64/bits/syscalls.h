@@ -25,10 +25,10 @@ License along with the GNU C Library; if not, see
 # error "Never use <bits/syscalls.h> directly; include <sys/syscall.h> instead."
 #endif
 
-/* The headers number these, but a 64-bit task gets sys_nis_syscall for
-   them (syscall.tbl lists them for 32-bit only).  Without the numbers,
-   the callers take the replacements they have for other arches --
-   pause() went out as syscall 29 and always failed with ENOSYS.  */
+/* The headers number these, but syscall.tbl maps them to sys_nis_syscall
+   for a 64-bit task.  Without the numbers, the callers take the
+   replacements they have for other arches -- pause() went out as
+   syscall 29 and always failed with ENOSYS.  */
 #undef __NR_execv
 #undef __NR_pause
 #undef __NR_sigpending
