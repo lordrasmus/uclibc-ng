@@ -21,19 +21,24 @@
 int
 pthread_spin_lock (pthread_spinlock_t *lock)
 {
+  int tmp;
+
   __asm__ __volatile__
-    ("1: ldstub [%0], %%g2\n"
-     "   orcc   %%g2, 0x0, %%g0\n"
+    ("1: ldstub [%1], %0\n"
+     "   orcc   %0, 0x0, %%g0\n"
      "   bne,a  2f\n"
-     "   ldub   [%0], %%g2\n"
+     "   ldub   [%1], %0\n"
      ".subsection 2\n"
-     "2: orcc   %%g2, 0x0, %%g0\n"
+     "2: orcc   %0, 0x0, %%g0\n"
      "   bne,a  2b\n"
-     "   ldub   [%0], %%g2\n"
+     "   ldub   [%1], %0\n"
      "   b,a    1b\n"
-     ".previous"
-     : /* no outputs */
+     ".previous\n"
+#ifdef __arch64__
+     "   membar #StoreLoad | #StoreStore\n"
+#endif
+     : "=&r" (tmp)
      : "r" (lock)
-     : "g2", "memory", "cc");
+     : "memory", "cc");
   return 0;
 }
