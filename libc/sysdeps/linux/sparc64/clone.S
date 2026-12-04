@@ -34,6 +34,10 @@
 
 ENTRY (__clone)
 	save	%sp, -192, %sp
+	/* Commit the stack under the kernel's register window (glibc BZ 31394). */
+	save	%sp, -192, %sp
+	flushw
+	restore
 	cfi_def_cfa_register(%fp)
 	cfi_window_save
 	cfi_register(%o7, %i7)
