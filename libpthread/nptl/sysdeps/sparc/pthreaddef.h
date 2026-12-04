@@ -31,7 +31,8 @@
 
 /* Location of current stack frame.  */
 #ifdef __arch64__
-# define CURRENT_STACK_FRAME  (stack_pointer + (2 * 128))
+/* Unbiased, like the frame addresses the unwind checks compare.  */
+# define CURRENT_STACK_FRAME  (stack_pointer + 2047 + (2 * 128))
 #else
 # define CURRENT_STACK_FRAME  (stack_pointer + (2 * 64))
 #endif
