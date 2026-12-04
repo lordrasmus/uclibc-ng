@@ -29,6 +29,11 @@
 	.text
 ENTRY (__clone)
 	save	%sp,-96,%sp
+	/* Commit the stack under the kernel's register window (glibc BZ 31394).
+	   v8 has no flushw; ta 3 flushes the windows there and on v9.  */
+	save	%sp,-96,%sp
+	ta	3
+	restore
 	cfi_def_cfa_register(%fp)
 	cfi_window_save
 	cfi_register(%o7, %i7)
