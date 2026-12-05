@@ -19,23 +19,14 @@
 #define STACK_ALIGN		16
 
 /* Minimal stack size after allocating thread descriptor and guard size.  */
-#ifdef __arch64__
-# define MINIMAL_REST_STACK	4096
-#else
-# define MINIMAL_REST_STACK	2048
-#endif
+#define MINIMAL_REST_STACK	2048
 
 /* Alignment requirement for TCB.  */
 #define TCB_ALIGNMENT		16
 
 
 /* Location of current stack frame.  */
-#ifdef __arch64__
-/* Unbiased, like the frame addresses the unwind checks compare.  */
-# define CURRENT_STACK_FRAME  (stack_pointer + 2047 + (2 * 128))
-#else
-# define CURRENT_STACK_FRAME  (stack_pointer + (2 * 64))
-#endif
+#define CURRENT_STACK_FRAME  (stack_pointer + (2 * 64))
 register char *stack_pointer __asm__("%sp");
 
 /* XXX Until we have a better place keep the definitions here.  */
