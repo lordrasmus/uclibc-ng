@@ -5,18 +5,22 @@
  * struct kernel_stat should look like...  It turns out each arch has a
  * different opinion on the subject... */
 
+/* The struct stat of stat, lstat and fstat for a 64-bit task, as in
+ * the kernel: mode, uid and gid are 32 bits, and the times come without
+ * nanoseconds.  ld.so reads this struct as is.  */
+#define __KERNEL_STAT_HAS_NO_NSEC__ 1
 struct kernel_stat {
     unsigned int	st_dev;
     unsigned long	st_ino;
-    unsigned short	st_mode;
+    unsigned int	st_mode;
     short		st_nlink;
-    unsigned short	st_uid;
-    unsigned short	st_gid;
+    unsigned int	st_uid;
+    unsigned int	st_gid;
     unsigned int	st_rdev;
     long		st_size;
-    struct timespec	st_atim;
-    struct timespec	st_mtim;
-    struct timespec	st_ctim;
+    long		__st_atime;
+    long		__st_mtime;
+    long		__st_ctime;
     long		st_blksize;
     long		st_blocks;
     unsigned long 	__unused4;

@@ -87,9 +87,9 @@ _start:
 	or	%o4, %lo(_fini), %o4
 #ifdef __PIC__
 	/* Need a little more magic when building PIC to get addr of main */
-	LD	[%l7 + %o0], %o0
-	LD	[%l7 + %o3], %o3
-	LD	[%l7 + %o4], %o4
+	ldx	[%l7 + %o0], %o0
+	ldx	[%l7 + %o3], %o3
+	ldx	[%l7 + %o4], %o4
 #endif
 
 	/* When starting a binary via the dynamic linker, %g1 contains the
