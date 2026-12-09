@@ -32,11 +32,11 @@
 #include <sys/syscall.h>
 
 
-#ifndef __PIC__
-/* We need a hook to force this file to be linked in when static
-   libpthread is used.  */
-const char __pthread_provide_wrappers = 0;
-#endif
+/* A hook that pulls this file into a static link: the wrappers are
+   strong, but an archive member is not taken for that alone once the
+   weak plain version has satisfied the reference.  libc.a holds
+   position independent objects too, so not only without __PIC__.  */
+const char __pthread_provide_wrappers attribute_hidden = 0;
 
 /* Using private interface to libc (__libc_foo) to implement
  * cancellable versions of some libc functions.  The wrappers must be
@@ -77,14 +77,41 @@ name param_list									\
 CANCELABLE_SYSCALL (int, close, (int fd), (fd))
 
 
-/* fcntl(2).  */
-CANCELABLE_SYSCALL_VA (int, fcntl, (int fd, int cmd, ...),
-		       (fd, cmd, va_arg (ap, long int)), cmd)
+/* fcntl(2): only F_SETLKW waits, and only it is a cancellation point.
+   Programs are built with 64-bit file offsets and pass F_SETLKW64.  */
+#ifndef F_SETLKW64
+# define F_SETLKW64 F_SETLKW
+#endif
+#ifndef F_OFD_SETLKW
+# define F_OFD_SETLKW F_SETLKW
+#endif
+#define FCNTL_WAITS(cmd) \
+  ((cmd) == F_SETLKW || (cmd) == F_SETLKW64 || (cmd) == F_OFD_SETLKW)
+#define CANCELABLE_FCNTL(name)							\
+int __libc_##name (int fd, int cmd, ...);					\
+int										\
+name (int fd, int cmd, ...)							\
+{										\
+  int result;									\
+  int oldtype;									\
+  long int arg;									\
+  va_list ap;									\
+  va_start (ap, cmd);								\
+  arg = va_arg (ap, long int);							\
+  va_end (ap);									\
+  if (!FCNTL_WAITS (cmd))							\
+    return __libc_##name (fd, cmd, arg);					\
+  pthread_setcanceltype (PTHREAD_CANCEL_ASYNCHRONOUS, &oldtype);		\
+  result = __libc_##name (fd, cmd, arg);					\
+  pthread_setcanceltype (oldtype, NULL);					\
+  return result;								\
+}
+
+CANCELABLE_FCNTL (fcntl)
 
 #if __WORDSIZE == 32
 /* fcntl64(2).  */
-CANCELABLE_SYSCALL_VA (int, fcntl64, (int fd, int cmd, ...),
-		       (fd, cmd, va_arg (ap, long int)), cmd)
+CANCELABLE_FCNTL (fcntl64)
 #endif
 
 /* fsync(2).  */
@@ -112,14 +139,24 @@ CANCELABLE_SYSCALL (int, nanosleep, (const struct timespec *requested_time,
 libpthread_hidden_def(nanosleep)
 
 
-/* open(2).  */
+/* open(2): the mode is there only with O_CREAT or O_TMPFILE.  */
+#ifdef O_TMPFILE
+# define OPEN_HAS_MODE(flags) \
+  (((flags) & O_CREAT) || ((flags) & O_TMPFILE) == O_TMPFILE)
+#else
+# define OPEN_HAS_MODE(flags) ((flags) & O_CREAT)
+#endif
 CANCELABLE_SYSCALL_VA (int, open, (const char *pathname, int flags, ...),
-		       (pathname, flags, va_arg (ap, mode_t)), flags)
+		       (pathname, flags,
+			OPEN_HAS_MODE (flags) ? va_arg (ap, mode_t) : 0),
+		       flags)
 
 
 /* open64(3).  */
 CANCELABLE_SYSCALL_VA (int, open64, (const char *pathname, int flags, ...),
-		       (pathname, flags, va_arg (ap, mode_t)), flags)
+		       (pathname, flags,
+			OPEN_HAS_MODE (flags) ? va_arg (ap, mode_t) : 0),
+		       flags)
 
 /* pause(2).  */
 CANCELABLE_SYSCALL (int, pause, (void), ())
@@ -145,7 +182,7 @@ CANCELABLE_SYSCALL (ssize_t, pwrite, (int fd, const void *buf, size_t n,
 		    (fd, buf, n, offset))
 
 
-#if defined __NR_pwrited64
+#if defined __NR_pwrite64
 /* pwrite64(3).  */
 CANCELABLE_SYSCALL (ssize_t, pwrite64, (int fd, const void *buf, size_t n,
 					off64_t offset),
@@ -155,10 +192,6 @@ CANCELABLE_SYSCALL (ssize_t, pwrite64, (int fd, const void *buf, size_t n,
 /* read(2).  */
 CANCELABLE_SYSCALL (ssize_t, read, (int fd, void *buf, size_t count),
 		    (fd, buf, count))
-
-
-/* system(3).  */
-CANCELABLE_SYSCALL (int, system, (const char *line), (line))
 
 
 /* tcdrain(2).  */
