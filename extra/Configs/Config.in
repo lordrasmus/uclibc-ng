@@ -725,10 +725,10 @@ config PTHREADS_STACK_SIZE_FROM_ELF
 	  Without such a size nothing changes.
 
 	  musl does the same, but only to raise its small default.  Note that
-	  binutils writes 128 KiB there by itself for some MMU-less ELF
-	  targets (c6x DSBT, frv FDPIC), where the kernel already takes it as
-	  the size of the main stack; their threads then get 128 KiB too.
-	  FLAT programs have no program headers and keep the default.
+	  binutils writes a size there by itself for ARM FDPIC programs,
+	  32 KiB unless __stacksize is defined, which the kernel takes as
+	  the size of the main stack; with this option their threads get it
+	  too.  FLAT programs have no program headers and keep the default.
 
 config UCLIBC_HAS_SYSLOG
 	bool "Syslog support"
