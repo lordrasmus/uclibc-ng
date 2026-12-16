@@ -92,6 +92,8 @@ typedef struct ucontext
       mcontext_t *uc_regs;
     } uc_mcontext;
     sigset_t    uc_sigmask;
+    /* The kernel keeps room for glibc's 1024-bit sigset_t here.  */
+    char __glibc_reserved[1024 / 8 - sizeof (sigset_t)];
     char uc_reg_space[sizeof(mcontext_t) + 12];  /* last for extensibility */
   } ucontext_t;
 
