@@ -22,7 +22,7 @@
 #ifdef __ATOMIC_EXCHANGE_IS_CAS
 # define TRY_LOCK(l) (!atomic_compare_and_exchange_bool_acq ((l), 1, 0))
 #else
-# define TRY_LOCK(l) (atomic_exchange_acquire ((l), 1) == 0)
+# define TRY_LOCK(l) (atomic_exchange_acq ((l), 1) == 0)
 #endif
 
 int

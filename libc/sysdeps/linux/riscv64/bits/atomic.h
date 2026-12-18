@@ -4,4 +4,4 @@
 
 /* pause from Zihintpause, encoded as a fence hint that cores without the
    extension execute as a nop.  */
-#define atomic_delay() __asm__ __volatile__ (".4byte 0x0100000f")
+#define atomic_delay() __asm__ __volatile__ (".insn i 0x0f, 0, x0, x0, 0x010")

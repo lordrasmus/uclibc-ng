@@ -1,7 +1,7 @@
 /* pthread_spin_unlock -- unlock a spin lock.  Generic version.
    Copyright (C) 2003-2026 Free Software Foundation, Inc.
    This file is part of the GNU C Library.
-   Contributed by Ulrich Drepper <drepper@redhat.com>, 2003.
+   Contributed by Paul Mackerras <paulus@au.ibm.com>, 2003.
 
    The GNU C Library is free software; you can redistribute it and/or
    modify it under the terms of the GNU Lesser General Public
@@ -24,6 +24,6 @@ int
 pthread_spin_unlock (pthread_spinlock_t *lock)
 {
   /* Pairs with the acquire in pthread_spin_lock and _trylock.  */
-  atomic_store_release ((int *) lock, 0);
+  atomic_store_release (lock, 0);
   return 0;
 }

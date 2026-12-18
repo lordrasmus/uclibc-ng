@@ -19,6 +19,12 @@
 #include <atomic.h>
 #include "pthreadP.h"
 
+#ifdef __ATOMIC_EXCHANGE_IS_CAS
+# define TRY_LOCK(l) (!atomic_compare_and_exchange_bool_acq ((l), 1, 0))
+#else
+# define TRY_LOCK(l) (atomic_exchange_acq ((l), 1) == 0)
+#endif
+
 int
 pthread_spin_trylock (pthread_spinlock_t *lock)
 {
@@ -27,6 +33,5 @@ pthread_spin_trylock (pthread_spinlock_t *lock)
   if (*lock != 0)
     return EBUSY;
 
-  return atomic_compare_and_exchange_bool_acq ((int *) lock, 1, 0)
-	 ? EBUSY : 0;
+  return TRY_LOCK ((int *) lock) ? 0 : EBUSY;
 }
