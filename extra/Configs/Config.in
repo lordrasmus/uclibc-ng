@@ -39,12 +39,15 @@ choice
 	default TARGET_nios2 if DESIRED_TARGET_ARCH = "nios2"
 	default TARGET_or1k if DESIRED_TARGET_ARCH = "or1k"
 	default TARGET_powerpc if DESIRED_TARGET_ARCH = "powerpc"
+	default TARGET_powerpc64 if DESIRED_TARGET_ARCH = "powerpc64"
 	default TARGET_riscv64 if DESIRED_TARGET_ARCH = "riscv64"
 	default TARGET_riscv32 if DESIRED_TARGET_ARCH = "riscv32"
+	default TARGET_s390 if DESIRED_TARGET_ARCH = "s390"
 	default TARGET_sh if DESIRED_TARGET_ARCH = "sh"
 	default TARGET_sparc if DESIRED_TARGET_ARCH = "sparc"
 	default TARGET_sparc64 if DESIRED_TARGET_ARCH = "sparc64"
 	default TARGET_tile if DESIRED_TARGET_ARCH = "tile"
+	default TARGET_ubicom32 if DESIRED_TARGET_ARCH = "ubicom32"
 	default TARGET_v850 if DESIRED_TARGET_ARCH = "v850"
 	default TARGET_x86_64 if DESIRED_TARGET_ARCH = "x86_64"
 	default TARGET_xtensa if DESIRED_TARGET_ARCH = "xtensa"
@@ -128,11 +131,19 @@ config TARGET_or1k
 config TARGET_powerpc
 	bool "powerpc"
 
+config TARGET_powerpc64
+	bool "powerpc64"
+
 config TARGET_riscv64
 	bool "riscv64"
 
 config TARGET_riscv32
 	bool "riscv32"
+
+config TARGET_s390
+	bool "s390"
+	help
+	  IBM z/Architecture (64-bit s390x)
 
 config TARGET_sh
 	bool "superh"
@@ -145,6 +156,9 @@ config TARGET_sparc64
 
 config TARGET_tile
 	bool "tile"
+
+config TARGET_ubicom32
+	bool "ubicom32"
 
 config TARGET_v850
 	bool "v850"
@@ -162,6 +176,7 @@ config TARGET_LDSO_NAME
 	default "ld64-uClibc" if TARGET_ia64
 	default "ld64-uClibc" if TARGET_powerpc64
 	default "ld64-uClibc" if TARGET_sparc64
+	default "ld64-uClibc" if TARGET_s390
 	default "ld64-uClibc" if TARGET_x86_64
 	default "ld64-uClibc" if TARGET_kvx
 	default "ld64-uClibc" if CONFIG_MIPS_N64_ABI
@@ -175,6 +190,7 @@ config TARGET_ARCH_BITS
 	default 64 if TARGET_loongarch64
 	default 64 if TARGET_powerpc64
 	default 64 if TARGET_riscv64
+	default 64 if TARGET_s390
 	default 64 if TARGET_sparc64
 	default 64 if TARGET_x86_64
 	default 64 if TARGET_kvx
@@ -275,12 +291,20 @@ if TARGET_powerpc
 source "extra/Configs/Config.powerpc"
 endif
 
+if TARGET_powerpc64
+source "extra/Configs/Config.powerpc64"
+endif
+
 if TARGET_riscv64
 source "extra/Configs/Config.riscv64"
 endif
 
 if TARGET_riscv32
 source "extra/Configs/Config.riscv32"
+endif
+
+if TARGET_s390
+source "extra/Configs/Config.s390"
 endif
 
 if TARGET_sh
@@ -297,6 +321,10 @@ endif
 
 if TARGET_tile
 source "extra/Configs/Config.tile"
+endif
+
+if TARGET_ubicom32
+source "extra/Configs/Config.ubicom32"
 endif
 
 if TARGET_v850
@@ -616,7 +644,8 @@ config UCLIBC_HAS_LINUXTHREADS
 	# linuxthreads need nanosleep()
 	select UCLIBC_HAS_REALTIME
 	depends on !TARGET_aarch64 && \
-		   !TARGET_metag
+		   !TARGET_metag && \
+		   !TARGET_s390
 	help
 	  If you want to compile uClibc with Linuxthreads support, then answer Y.
 
@@ -709,6 +738,7 @@ config PTHREADS_STACK_DEFAULT_SIZE
 	int "Default thread stack size"
 	default 4194304 if TARGET_alpha # 4 MiB
 	default 4194304 if TARGET_powerpc # 4 MiB
+	default 4194304 if TARGET_powerpc64 # 4 MiB
 	default 2097152 # 2 MiB
 	help
 	  Set the default thread stack size. This option is useful on MMU-less

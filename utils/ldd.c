@@ -97,6 +97,15 @@
 #define ELFCLASSM	ELFCLASS64
 #endif
 
+#if defined(__loongarch__)
+#define MATCH_MACHINE(x) (x == EM_LOONGARCH)
+#if defined(__loongarch64)
+#define ELFCLASSM	ELFCLASS64
+#else
+#define ELFCLASSM	ELFCLASS32
+#endif
+#endif
+
 #if defined(__mc68000__)
 #define MATCH_MACHINE(x) (x == EM_68K)
 #define ELFCLASSM	ELFCLASS32
@@ -127,13 +136,21 @@
 #define ELFCLASSM	ELFCLASS32
 #endif
 
-#if defined(__powerpc__)
+#if defined(__powerpc64__)
+#define MATCH_MACHINE(x) (x == EM_PPC64)
+#define ELFCLASSM	ELFCLASS64
+#elif defined(__powerpc__)
 #define MATCH_MACHINE(x) (x == EM_PPC)
 #define ELFCLASSM	ELFCLASS32
 #endif
 
 #if defined(__riscv)
 #define MATCH_MACHINE(x) (x == EM_RISCV)
+#define ELFCLASSM	ELFCLASS64
+#endif
+
+#if defined(__s390x__)
+#define MATCH_MACHINE(x) (x == EM_S390)
 #define ELFCLASSM	ELFCLASS64
 #endif
 
@@ -150,6 +167,11 @@
 #if defined(__sparc__)
 #define MATCH_MACHINE(x) ((x) == EM_SPARC || (x) == EM_SPARC32PLUS)
 #define ELFCLASSM    ELFCLASS32
+#endif
+
+#if defined(__ubicom32__)
+#define MATCH_MACHINE(x) (x == EM_UBICOM32)
+#define ELFCLASSM	ELFCLASS32
 #endif
 
 #if defined(__x86_64__)
