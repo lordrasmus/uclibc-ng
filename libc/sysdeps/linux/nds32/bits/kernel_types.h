@@ -15,15 +15,25 @@
  * assume GCC is being used.
  */
 
+#include <linux/version.h>
+
+/* Mainline (nds32 came with 4.17) has the asm-generic types, the Andes BSP
+   kernels before it the 16-bit ones. */
+#if LINUX_VERSION_CODE >= KERNEL_VERSION(4, 17, 0)
+typedef unsigned int		__kernel_mode_t;
+typedef unsigned int		__kernel_uid_t;
+typedef unsigned int		__kernel_gid_t;
+#else
+typedef unsigned short		__kernel_mode_t;
+typedef unsigned short		__kernel_uid_t;
+typedef unsigned short		__kernel_gid_t;
+#endif
 typedef unsigned short		__kernel_dev_t;
 typedef unsigned long		__kernel_ino_t;
-typedef unsigned short		__kernel_mode_t;
 typedef unsigned short		__kernel_nlink_t;
 typedef long			__kernel_off_t;
 typedef int			__kernel_pid_t;
 typedef unsigned short		__kernel_ipc_pid_t;
-typedef unsigned short		__kernel_uid_t;
-typedef unsigned short		__kernel_gid_t;
 typedef unsigned int		__kernel_size_t;
 typedef int			__kernel_ssize_t;
 typedef int			__kernel_ptrdiff_t;
