@@ -47,10 +47,10 @@ struct user_fpregs
 
 #include <linux/version.h>
 
-/* What PTRACE_GETREGSET and core dumps hand out.  Mainline (nds32 came
-   with 4.17): struct user_pt_regs, $r0-$r25, fp, gp, lp, sp, ipc, lb, le,
-   lc, syscallno.  The Andes BSP kernels before it: struct pt_regs, 44
-   words, $r25 at word 38.  */
+/* The registers in core dumps and from ptrace.  Mainline (nds32 came with
+   4.17, PTRACE_GETREGSET): struct user_pt_regs, $r0-$r25, fp, gp, lp, sp,
+   ipc, lb, le, lc, syscallno.  The Andes BSP kernels before it
+   (PTRACE_GETREGS): struct pt_regs, 44 words, $r25 at word 38.  */
 struct user_regs
 {
 #if LINUX_VERSION_CODE >= KERNEL_VERSION(4, 17, 0)
