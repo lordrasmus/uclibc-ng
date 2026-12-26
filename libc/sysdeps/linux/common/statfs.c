@@ -30,7 +30,7 @@ weak_alias(__libc_statfs, statfs)
 libc_hidden_def(statfs)
 # endif
 
-/* For systems which have both, prefer the old one */
+/* Otherwise prefer the old one if there are both */
 #else
 
 # define __NR___libc_statfs __NR_statfs

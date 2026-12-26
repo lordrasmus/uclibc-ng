@@ -24,13 +24,7 @@
 #include <sys/syscall.h>
 #include "xstatconv.h"
 
-/* These conversions are only used when the kernel returns the legacy
-   kernel_stat/kernel_stat64 structs, i.e. on arches whose headers still have
-   the old stat syscalls: the classic ARCH_HAS_DEPRECATED_SYSCALLS arches, and
-   a no-deprecated arch built against an old kernel (e.g. nds32 on linux-3.4,
-   which still has __NR_fstat).  Modern asm-generic arches go through
-   statx/fstatat64, never reference these, and have no kernel_stat in their
-   bits/kernel_stat.h -- so compile to nothing there.  */
+/* Empty where the kernel's struct stat is ours, see xstatconv.h.  */
 #ifdef __KERNEL_STAT_NEEDS_CONV
 
 void __xstat_conv(struct kernel_stat *kbuf, struct stat *buf)

@@ -28,10 +28,10 @@
 #include <bits/kernel_stat.h>
 
 /* The kernel returns its own legacy struct stat/stat64 layout, which needs
-   converting: the deprecated-syscall arches, and nds32 against the Andes
-   linux-3.4 headers (which still have __NR_fstat).  */
+   converting: the deprecated-syscall arches, and nds32 with the Andes BSP
+   kernel (Linux 3.4), whose headers alone define __NR_SYSCALL_BASE.  */
 #if defined(__ARCH_HAS_DEPRECATED_SYSCALLS__) \
-    || (defined(__NR_fstat) && !(__WORDSIZE == 64 && defined(__NR_newfstatat)))
+    || (defined(__nds32__) && defined(__NR_SYSCALL_BASE))
 # define __KERNEL_STAT_NEEDS_CONV 1
 #endif
 

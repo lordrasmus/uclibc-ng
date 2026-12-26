@@ -134,7 +134,7 @@ ENTRY(__clone)
 	addi	$sp, $sp, -24
 #endif /* !defined(__NDS32_ABI_2__) && !defined(__NDS32_ABI_2FP_PLUS__)  */
 
-	! use $r15 in case _exit is PIC
+	! call fn (arg)
 	bral	$r1
 
 #if !defined(__NDS32_ABI_2__) && !defined(__NDS32_ABI_2FP_PLUS__)
