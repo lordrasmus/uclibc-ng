@@ -50,6 +50,13 @@ __libc_sigaction(int sig, const struct sigaction *act, struct sigaction *oact)
 		oact->sa_handler = koact.k_sa_handler;
 		oact->sa_flags = koact.sa_flags;
 		oact->sa_restorer = koact.sa_restorer;
+		/* Ours is not the caller's: installed again with another
+		   SA_SIGINFO it would be the wrong one. */
+		if (koact.sa_restorer == __default_sa_restorer
+		    || koact.sa_restorer == __default_rt_sa_restorer) {
+			oact->sa_flags &= ~SA_RESTORER;
+			oact->sa_restorer = NULL;
+		}
 		memcpy(&oact->sa_mask, &koact.sa_mask, sizeof(oact->sa_mask));
 	}
 	return result;
