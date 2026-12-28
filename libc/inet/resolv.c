@@ -1026,8 +1026,6 @@ static int __decode_answer(const unsigned char *message, /* packet */
 		return len;
 	}
 
-/* TODO: what if strdup fails? */
-	a->dotted = strdup(temp);
 	a->atype = (message[0] << 8) | message[1];
 	message += 2;
 	a->aclass = (message[0] << 8) | message[1];
@@ -1043,6 +1041,10 @@ static int __decode_answer(const unsigned char *message, /* packet */
 	DPRINTF("i=%d,rdlength=%d\n", i, a->rdlength);
 
 	if (len < a->rdlength)
+		return -1;
+	/* last, so that there is nothing to free on failure */
+	a->dotted = strdup(temp);
+	if (!a->dotted)
 		return -1;
 	return i + RRFIXEDSZ + a->rdlength;
 }
@@ -1319,7 +1321,7 @@ int dnsrand_setup(int def_value) {
  *  a.atype: type of query?
  *  a.dotted: which name we _actually_ used. May contain search domains
  *      appended. (why the filed is called "dotted" I have no idea)
- *      This is a malloced string. May be NULL because strdup failed.
+ *      This is a malloced string, you need to free it
  */
 int __dns_lookup(const char *name,
 		int type,
@@ -1357,6 +1359,7 @@ int __dns_lookup(const char *name,
 
 	fd = -1;
 	lookup = NULL;
+	a->dotted = NULL;
 	name_len = strlen(name);
 	if ((unsigned)name_len >= MAXDNAME - MAXLEN_searchdomain - 2)
 		goto fail; /* paranoia */
@@ -1612,7 +1615,6 @@ int __dns_lookup(const char *name,
 
 		first_answer = 1;
 		num_answers = 0;
-		a->dotted = NULL;
 		for (j = 0; j < h.ancount; j++) {
 			i = __decode_answer(packet, pos, packet_len, &ma);
 			if (i < 0) {
@@ -1625,8 +1627,10 @@ int __dns_lookup(const char *name,
 			}
 			pos += i;
 
-			if (__hnbad(ma.dotted))
+			if (__hnbad(ma.dotted)) {
+				free(ma.dotted);
 				break;
+			}
 			++num_answers;
 			if (first_answer) {
 				ma.buf = a->buf;
@@ -1638,7 +1642,19 @@ int __dns_lookup(const char *name,
 					break;
 				if (a->atype != type)
 					continue;
+				/* A/AAAA rdata must be exactly one address: callers lay out
+				 * sizeof(struct in_addr/in6_addr) per answer */
+				if ((type == T_A && a->rdlength != sizeof(struct in_addr))
+				 || (type == T_AAAA && a->rdlength != sizeof(struct in6_addr))) {
+					DPRINTF("Bad address rdlength %u\n", a->rdlength);
+					goto try_next_server;
+				}
+				/* ancount is only a claim: each further address takes at
+				 * least a one byte name, the fixed part and its rdata */
 				a->add_count = h.ancount - j - 1;
+				i = (packet_len - pos) / (1 + RRFIXEDSZ + a->rdlength);
+				if (a->add_count > i)
+					a->add_count = i;
 				if ((a->rdlength + sizeof(struct in_addr*)) * a->add_count > a->buflen)
 					break;
 				a->add_count = 0;
@@ -1648,7 +1664,6 @@ int __dns_lookup(const char *name,
 				if (ma.atype != type)
 					continue;
 				if (a->rdlength != ma.rdlength) {
-					free(a->dotted);
 					DPRINTF("Answer address len(%u) differs from original(%u)\n",
 							ma.rdlength, a->rdlength);
 					goto try_next_server;
@@ -1676,6 +1691,8 @@ int __dns_lookup(const char *name,
 
  try_next_server:
 		/* Try next nameserver */
+		free(a->dotted);
+		a->dotted = NULL;
 		retries_left--;
 		local_ns_num++;
 		variant = -1;
@@ -1733,11 +1750,15 @@ int __read_etc_hosts_r(
 	int ret = HOST_NOT_FOUND;
 	/* make sure pointer is aligned */
 	int i = ALIGN_BUFFER_OFFSET(buf);
+
+	*h_errnop = NETDB_INTERNAL;
+	/* before the subtraction: buflen is unsigned */
+	if (buflen < (size_t)i)
+		return ERANGE;
 	buf += i;
 	buflen -= i;
 
-	*h_errnop = NETDB_INTERNAL;
-	if (/* (ssize_t)buflen < 0 || */ buflen < aliaslen
+	if (buflen < aliaslen
 		|| (buflen - aliaslen) < BUFSZ + 1)
 		return ERANGE;
 	if (parser == NULL)
@@ -2236,8 +2257,18 @@ int gethostbyname_r(const char *name,
 		int need_bytes = sizeof(addr_list[0]) * (a.add_count + 1 + 1)
 				/* for 1st addr (it's in a.rdata): */
 				+ sizeof(struct in_addr);
-		/* how many bytes will 2nd and following addresses take? */
-		int ips_len = a.add_count * a.rdlength;
+		/* how many bytes will 2nd and following addresses take?
+		 * Counted in whole addresses, as they are laid out below,
+		 * so that buflen is what is really left afterwards. */
+		int ips_len = a.add_count * sizeof(struct in_addr);
+
+		/* __dns_lookup takes only whole addresses; the layout
+		 * below depends on it, so it does not take that on trust */
+		if (a.rdlength != sizeof(struct in_addr)) {
+			*h_errnop = NO_RECOVERY;
+			i = TRY_AGAIN;
+			goto free_and_ret;
+		}
 
 		buflen -= (need_bytes + ips_len);
 		if ((ssize_t)buflen < 0) {
@@ -2267,9 +2298,13 @@ int gethostbyname_r(const char *name,
 		 * (it may contain search domains attached by __dns_lookup,
 		 * or CNAME of the host if it is different from the name
 		 * we used to find it) */
-		if (a.dotted && buflen > strlen(a.dotted)) {
-			strcpy(buf, a.dotted);
-			alias0 = buf;
+		if (a.dotted) {
+			size_t namelen = strlen(a.dotted);
+
+			if (namelen < buflen) {
+				memcpy(buf, a.dotted, namelen + 1);
+				alias0 = buf;
+			}
 		}
 
 		result_buf->h_name = alias0;
@@ -2434,8 +2469,18 @@ int gethostbyname2_r(const char *name,
 		int need_bytes = sizeof(addr_list[0]) * (a.add_count + 1 + 1)
 				/* for 1st addr (it's in a.rdata): */
 				+ sizeof(struct in6_addr);
-		/* how many bytes will 2nd and following addresses take? */
-		int ips_len = a.add_count * a.rdlength;
+		/* how many bytes will 2nd and following addresses take?
+		 * Counted in whole addresses, as they are laid out below,
+		 * so that buflen is what is really left afterwards. */
+		int ips_len = a.add_count * sizeof(struct in6_addr);
+
+		/* __dns_lookup takes only whole addresses; the layout
+		 * below depends on it, so it does not take that on trust */
+		if (a.rdlength != sizeof(struct in6_addr)) {
+			*h_errnop = NO_RECOVERY;
+			i = TRY_AGAIN;
+			goto free_and_ret;
+		}
 
 		buflen -= (need_bytes + ips_len);
 		if ((ssize_t)buflen < 0) {
@@ -2465,9 +2510,13 @@ int gethostbyname2_r(const char *name,
 		 * (it may contain search domains attached by __dns_lookup,
 		 * or CNAME of the host if it is different from the name
 		 * we used to find it) */
-		if (a.dotted && buflen > strlen(a.dotted)) {
-			strcpy(buf, a.dotted);
-			alias0 = buf;
+		if (a.dotted) {
+			size_t namelen = strlen(a.dotted);
+
+			if (namelen < buflen) {
+				memcpy(buf, a.dotted, namelen + 1);
+				alias0 = buf;
+			}
 		}
 
 		result_buf->h_name = alias0;
@@ -2621,6 +2670,7 @@ int gethostbyaddr_r(const void *addr, socklen_t addrlen,
 
 		DPRINTF("Got a CNAME in gethostbyaddr()\n");
 		if (++nest > MAX_RECURSE) {
+			free(packet);
 			*h_errnop = NO_RECOVERY;
 			return -1;
 		}
@@ -2636,7 +2686,7 @@ int gethostbyaddr_r(const void *addr, socklen_t addrlen,
 	if (a.atype == T_PTR) {	/* ADDRESS */
 		i = __decode_dotted(packet, a.rdoffset, packet_len, buf, buflen);
 		free(packet);
-		if (__hnbad(buf)) {
+		if (i < 0 || __hnbad(buf)) {
 			*h_errnop = NO_RECOVERY;
 			return -1;
 		}
@@ -3317,6 +3367,11 @@ int weak_function ns_name_unpack(const u_char *msg, const u_char *eom, const u_c
 				return -1;                    /* flag error */
 		}
 	}
+	/* the root name has no label to check the room with */
+	if (dstp >= dstlim) {
+		__set_errno(EMSGSIZE);
+		return -1;
+	}
 	*dstp = '\0';
 	if (len < 0)
 		len = srcp - src;
@@ -3556,6 +3611,11 @@ int weak_function ns_name_skip(const unsigned char **ptrptr,
 			cp += n;
 			continue;
 		case NS_TYPE_ELT: /*%< EDNS0 extended label */
+			/* labellen reads the byte behind the type */
+			if (cp >= eom) {
+				errno = EMSGSIZE;
+				return -1;
+			}
 			l = labellen(cp - 1);
 			if (l < 0) {
 				errno = EMSGSIZE; /*%< XXX */
@@ -4166,7 +4226,7 @@ int res_query(const char *dname, int class, int type,
 	unsigned char *packet = NULL;
 	struct resolv_answer a;
 
-	if (!dname || class != 1 /* CLASS_IN */) {
+	if (!dname || class != 1 /* CLASS_IN */ || anslen < 0) {
 		h_errno = NO_RECOVERY;
 		return -1;
 	}
