@@ -38,7 +38,7 @@ jobs:
       kernel_vers: 6.1.60
       kernel_dir: v6.x
       kernel_arch: powerpc
-      config_file: config.powerpc
+      config_file: config.powerpc-time64
       qemu_kernel: kernel-ppc-mac99.img
       qemu_cmd: qemu-system-ppc -m 1G -L pc-bios -M mac99,via=pmu  -nographic -append 'console=ttyS0' -kernel kernel.img -initrd rootfs.img.xz -audiodev id=none,driver=none
 

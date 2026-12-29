@@ -35,7 +35,7 @@ jobs:
       kernel_vers: 6.12.91
       kernel_dir: v6.x
       kernel_arch: arc
-      config_file: config.arc
+      config_file: config.arc-time64
       qemu_kernel: kernel-arc-archs.img
       # Das Rootfs ist eine ext2-Platte auf virtio-mmio; die Slots stehen im
       # eingebauten haps_hs-Geraetebaum, -append wird an dessen bootargs

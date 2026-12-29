@@ -34,7 +34,7 @@ jobs:
       kernel_vers: 6.5.10
       kernel_dir: v6.x
       kernel_arch: sparc
-      config_file: config.sparc_nptl
+      config_file: config.sparc_nptl-time64
       qemu_kernel: kernel-sparc.img
       qemu_cmd:  qemu-system-sparc -monitor none -parallel none -net none -M SS-20 -m 256 -kernel kernel.img  -initrd rootfs.img.xz -nographic
 
