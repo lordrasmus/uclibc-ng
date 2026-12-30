@@ -16,3 +16,5 @@ _syscall3(ssize_t, __NC(write), int, fd, const void *, buf, size_t, count)
 CANCELLABLE_SYSCALL(ssize_t, write, (int fd, const void *buf, size_t count),
 		    (fd, buf, count))
 lt_libc_hidden(write)
+/* glibc has it too, and libgcc for frv calls it by this name */
+strong_alias(write,__write)
