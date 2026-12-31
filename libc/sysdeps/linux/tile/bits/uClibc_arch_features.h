@@ -8,7 +8,7 @@
 #define __UCLIBC_ABORT_INSTRUCTION__ "ill"
 
 /* can your target use syscall6() for mmap ? */
-#undef __UCLIBC_MMAP_HAS_6_ARGS__
+#define __UCLIBC_MMAP_HAS_6_ARGS__
 
 /* does your target use statx */
 #undef __UCLIBC_HAVE_STATX__
