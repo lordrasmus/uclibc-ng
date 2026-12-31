@@ -976,6 +976,14 @@ struct elf_resolve *_dl_load_elf_shared_library(unsigned int rflags,
 	}
 #endif
 
+#ifdef __LDSO_STANDALONE_SUPPORT__
+	/* The program is the first in the chain; it can be ET_DYN (PIE).  */
+	tpnt->libtype = (epnt->e_type == ET_DYN && !(*rpnt && !(*rpnt)->dyn))
+			? elf_lib : elf_executable;
+#else
+	tpnt->libtype = elf_lib;
+#endif
+
 	/*
 	 * Add this object into the symbol chain
 	 */
@@ -1003,11 +1011,6 @@ struct elf_resolve *_dl_load_elf_shared_library(unsigned int rflags,
 	if (*rpnt)
 		(*rpnt)->dyn = tpnt;
 	tpnt->usage_count++;
-#ifdef __LDSO_STANDALONE_SUPPORT__
-	tpnt->libtype = (epnt->e_type == ET_DYN) ? elf_lib : elf_executable;
-#else
-	tpnt->libtype = elf_lib;
-#endif
 
 	/*
 	 * OK, the next thing we need to do is to insert the dynamic linker into

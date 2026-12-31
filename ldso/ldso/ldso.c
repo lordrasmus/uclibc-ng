@@ -678,8 +678,6 @@ of this helper program; chances are you did not intend to run this program.\n\
 		}
 		_dl_start_auxv_set_prog(app_tpnt);
 		app_tpnt->rtld_flags = unlazy | RTLD_GLOBAL;
-		/* Mapped like a library, but it is the program.  */
-		app_tpnt->libtype = elf_executable;
 
 		/*
 		 * This is used by gdb to locate the chain of shared libraries that are
