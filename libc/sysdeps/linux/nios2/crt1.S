@@ -66,14 +66,6 @@ _start:
 	/* Push rtld_fini */
 	stw	r4, 4(sp)
 
-	/* Push app_fini, and pass app_init in r7.  __uClibc_main() runs the
-	   init arrays itself; these two are the legacy .init/.fini sections.
-	   They have to be set: after exec the kernel hands us zeroed
-	   registers, but ld.so does not, so leaving them alone means calling
-	   whatever the loader left behind.  */
-	stw	zero, 0(sp)
-	mov	r7, zero
-
 	/* Set up the GOT pointer.  */
 	nextpc	r22
 1:	movhi	r2, %hiadj(_gp_got - 1b)
@@ -91,6 +83,18 @@ _start:
 	addi	r4, r4, %call_lo(main)
 	add	r4, r4, r22
 	ldw	r4, 0(r4)
+
+	/* r7 == _init, and push _fini.  Both are zero when they are weak and
+	   not there.  */
+	movhi	r7, %call_hiadj(_init)
+	addi	r7, r7, %call_lo(_init)
+	add	r7, r7, r22
+	ldw	r7, 0(r7)
+	movhi	r2, %call_hiadj(_fini)
+	addi	r2, r2, %call_lo(_fini)
+	add	r2, r2, r22
+	ldw	r2, 0(r2)
+	stw	r2, 0(sp)
 
 	/* fp == 0 */
 	mov	fp, zero
