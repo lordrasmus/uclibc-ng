@@ -28,6 +28,11 @@
 
 #ifdef _LIBC
 #include <bits/kernel_types.h>
+/* kernel_types.h replaces <asm/posix_types.h>, which includes this.  */
+#include <linux/version.h>
+#if LINUX_VERSION_CODE >= KERNEL_VERSION(2,6,31)
+#include <asm/bitsperlong.h>
+#endif
 #endif
 
 /* Convenience types.  */
