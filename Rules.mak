@@ -600,10 +600,9 @@ export ASNEEDED:=$(shell $(CC) -Wl,--help 2>/dev/null | grep -q -- --as-needed &
 endif
 
 # Add a bunch of extra pedantic annoyingly strict checks
-WARNING_FLAGS = -Wstrict-prototypes -Wstrict-aliasing -Wno-nonnull-compare
+WARNING_FLAGS = -Wstrict-prototypes -Wstrict-aliasing
 ifeq ($(EXTRA_WARNINGS),y)
 WARNING_FLAGS += \
-	-Wnonnull-compare \
 	-Wnodeclaration-after-statement \
 	-Wformat=2 \
 	-Wmissing-noreturn \

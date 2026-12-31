@@ -290,8 +290,9 @@
 #endif
 
 /* The nonull function attribute allows to mark pointer parameters which
-   must not be NULL.  */
-#if __GNUC_PREREQ (3,3)
+   must not be NULL.  Not in the library itself: gcc would remove the
+   checks for NULL there.  */
+#if __GNUC_PREREQ (3,3) && !defined _LIBC
 # define __nonnull(params) __attribute__ ((__nonnull__ params))
 #else
 # define __nonnull(params)
