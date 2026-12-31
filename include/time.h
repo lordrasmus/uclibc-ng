@@ -147,7 +147,7 @@ struct tm
   int tm_isdst;			/* DST.		[-1/0/1]*/
 
 #ifdef __UCLIBC_HAS_TM_EXTENSIONS__
-#ifdef	__USE_BSD
+#if defined __USE_BSD || defined __USE_XOPEN2K24
   long int tm_gmtoff;		/* Seconds east of UTC.  */
   const char *tm_zone;	/* Timezone abbreviation.  */
 #else
