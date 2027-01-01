@@ -192,6 +192,7 @@ config TARGET_ARCH_BITS
 	default 64 if TARGET_riscv64
 	default 64 if TARGET_s390
 	default 64 if TARGET_sparc64
+	default 64 if TARGET_tile
 	default 64 if TARGET_x86_64
 	default 64 if TARGET_kvx
 	default 64 if CONFIG_MIPS_N64_ABI
