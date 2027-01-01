@@ -1,0 +1,38 @@
+#include <inttypes.h>
+#include <signal.h>
+#include <stddef.h>
+#include <sys/ucontext.h>
+#include <asm/sigcontext.h>
+
+SIG_BLOCK
+SIG_SETMASK
+
+_NSIG8				(_NSIG / 8)
+
+-- Offsets of the fields in the ucontext_t structure.
+#define ucontext(member)	offsetof (ucontext_t, member)
+#define mcontext(member)	ucontext (uc_mcontext.member)
+
+UCONTEXT_SIGMASK		ucontext (uc_sigmask)
+
+oX0				mcontext (regs)
+oSP				mcontext (sp)
+oPC				mcontext (pc)
+oPSTATE				mcontext (pstate)
+oEXTENSION			mcontext (__reserved)
+
+-- The floating point record in uc_mcontext.__reserved.
+#define fpsimd_context(member)	offsetof (struct fpsimd_context, member)
+
+oHEAD				fpsimd_context (head)
+oV0				fpsimd_context (vregs)
+oFPSR				fpsimd_context (fpsr)
+oFPCR				fpsimd_context (fpcr)
+FPSIMD_CONTEXT_SIZE		sizeof (struct fpsimd_context)
+
+#define aarch64_ctx(member)	offsetof (struct _aarch64_ctx, member)
+
+oMAGIC				aarch64_ctx (magic)
+oSIZE				aarch64_ctx (size)
+
+FPSIMD_MAGIC
