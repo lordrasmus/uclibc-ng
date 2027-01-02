@@ -1,0 +1,9 @@
+#include <stddef.h>
+#include <sys/ucontext.h>
+
+-- Offsets of the fields in the ucontext_t structure.
+#define mcontext(member)	offsetof (ucontext_t, uc_mcontext.member)
+
+UCONTEXT_PC			mcontext (pc)
+UCONTEXT_SP			mcontext (sp)
+UCONTEXT_R12			mcontext (r12)
