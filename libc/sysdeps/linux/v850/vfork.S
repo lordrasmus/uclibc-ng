@@ -24,13 +24,14 @@
 C_ENTRY (__vfork):
 	addi	SYS_vfork, r0, r12
 	trap	0
-	addi	-125, r0, r11		/* minimum err value */
+	movea	-4096, r0, r11
 	cmp	r11, r10
-	bh	1f
+	bh	1f			/* -4095 .. -1 is an error */
 	jmp	[lp]			/* normal return */
 1:	mov	hilo(C_SYMBOL_NAME(errno)), r11
 	subr	r0, r10
 	st.w	r10, 0[r11]
+	mov	-1, r10
 	jmp	[lp]			/* error return */
 C_END(__vfork)
 weak_alias(__vfork,vfork)
