@@ -3,5 +3,5 @@
 
 CSRC-y := brk.c prctl.c mremap.c sigaction.c
 SSRC-y := setjmp.S __longjmp.S bsd-setjmp.S bsd-_setjmp.S clone.S vfork.S sysdep.S sigrestorer.S
-CSRC-$(UCLIBC_HAS_CONTEXT_FUNCS) += makecontext.c swapcontext.c
-SSRC-$(UCLIBC_HAS_CONTEXT_FUNCS) += getcontext.S setcontext.S
+CSRC-$(UCLIBC_HAS_CONTEXT_FUNCS) += ucontext.c
+SSRC-$(UCLIBC_HAS_CONTEXT_FUNCS) += context.S
