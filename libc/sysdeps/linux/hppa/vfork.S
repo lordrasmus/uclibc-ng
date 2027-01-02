@@ -72,6 +72,7 @@ ENTRY(__vfork)
 #endif
 	/* Write syscall return into errno location */
 	stw	%r3, 0(%ret0)
+	ldi	-1, %ret0
 	ldw	-84(%sp), %rp
 	bv	%r0(%rp)
 	ldwm	-64(%sp), %r3
