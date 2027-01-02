@@ -1,4 +1,4 @@
-/* Install given context.
+/* Context functions, the part in assembly.
    Copyright (C) 2008-2016 Free Software Foundation, Inc.
    This file is part of the GNU C Library.
    Contributed by David S. Miller <davem@davemloft.net>, 2008.
@@ -18,40 +18,82 @@
    <http://www.gnu.org/licenses/>.  */
 
 #include <sysdep.h>
-
 #include "ucontext_i.h"
 
 #define ST_FLUSH_WINDOWS 3
 
-/*  int __setcontext (const ucontext_t *ucp)
+	.hidden	__getcontext
+	.hidden	__context_switch
+	.hidden	__context_load
+	.hidden	__context_start
+	.hidden	__context_end
 
-  Restores the machine context in UCP and thereby resumes execution
-  in that context.
+	.text
+/* int getcontext (ucontext_t *oucp) is swapcontext without a ucp.  */
+ENTRY(__getcontext)
+	clr	%o1
+/* int swapcontext (ucontext_t *oucp, const ucontext_t *ucp) */
+	.weak	swapcontext
+	.type	swapcontext, #function
+swapcontext:
+	st	%g0, [%o0 + UC_MCONTEXT + MC_GREGS + GREG_PSR]
 
-  This implementation is intended to be used for *synchronous* context
-  switches only.  Therefore, it does not have to restore anything
-  other than the PRESERVED state.  */
+	/* In reality, we only use the GREG_PC value when setting
+	   or swapping contexts.  But we fill in NPC for completeness.  */
+	add	%o7, 8, %o2
+	st	%o2, [%o0 + UC_MCONTEXT + MC_GREGS + GREG_PC]
+	add	%o2, 4, %o2
+	st	%o2, [%o0 + UC_MCONTEXT + MC_GREGS + GREG_NPC]
 
-ENTRY(__setcontext)
-	save	%sp, -112, %sp
+	rd	%y, %o2
+	st	%o2, [%o0 + UC_MCONTEXT + MC_GREGS + GREG_Y]
 
-	mov	SIG_SETMASK, %o0
-	add	%i0, UC_SIGMASK, %o1
-	clr	%o2
-	mov	8, %o3
-	mov	__NR_rt_sigprocmask, %g1
-	ta	0x10
+	st	%g1, [%o0 + UC_MCONTEXT + MC_GREGS + GREG_G1]
+	st	%g2, [%o0 + UC_MCONTEXT + MC_GREGS + GREG_G2]
+	st	%g3, [%o0 + UC_MCONTEXT + MC_GREGS + GREG_G3]
+	st	%g4, [%o0 + UC_MCONTEXT + MC_GREGS + GREG_G4]
+	st	%g5, [%o0 + UC_MCONTEXT + MC_GREGS + GREG_G5]
+	st	%g6, [%o0 + UC_MCONTEXT + MC_GREGS + GREG_G6]
+	st	%g7, [%o0 + UC_MCONTEXT + MC_GREGS + GREG_G7]
+
+	/* Zero, success, return value.  */
+	st	%g0, [%o0 + UC_MCONTEXT + MC_GREGS + GREG_O0]
+	st	%o6, [%o0 + UC_MCONTEXT + MC_GREGS + GREG_O6]
+	st	%o7, [%o0 + UC_MCONTEXT + MC_GREGS + GREG_O7]
+
+	st	%g0, [%o0 + UC_MCONTEXT + MC_GWINS]
+
+	/* Do not save the FPU registers, they are volatile across calls.  */
+	stb	%g0, [%o0 + UC_MCONTEXT + MC_FPREGS + FPU_EN]
+#ifndef _SOFT_FLOAT
+	/* The rounding mode.  */
+	st	%fsr, [%o0 + UC_MCONTEXT + MC_FPREGS + FPU_FSR]
+#endif
+
+	st	%g0, [%o0 + UC_MCONTEXT + MC_XRS + XRS_ID]
+	st	%g0, [%o0 + UC_MCONTEXT + MC_XRS + XRS_PTR]
+	mov	%o7, %g1
+	call	__context_switch
+	 mov	%g1, %o7
+END(__getcontext)
+weak_alias (__getcontext, getcontext)
+
+/* void __context_load (const ucontext_t *ucp) */
+ENTRY(__context_load)
+	save	%sp, -96, %sp
 
 	/* This is a bit on the expensive side, and we could optimize
 	   the unwind similar to how the 32-bit sparc longjmp code
 	   does if performance of this routine really matters.  */
 	ta	ST_FLUSH_WINDOWS
 
+#ifndef _SOFT_FLOAT
+	ld	[%i0 + UC_MCONTEXT + MC_FPREGS + FPU_FSR], %fsr
+#endif
 	ldub	[%i0 + UC_MCONTEXT + MC_FPREGS + FPU_EN], %g1
 	cmp	%g1, 0
 	be	1f
 	 nop
-	ld	[%i0 + UC_MCONTEXT + MC_FPREGS + FPU_FSR], %fsr
 	ldd	[%i0 + UC_MCONTEXT + MC_FPREGS + FPU_D0], %f0
 	ldd	[%i0 + UC_MCONTEXT + MC_FPREGS + FPU_D2], %f2
 	ldd	[%i0 + UC_MCONTEXT + MC_FPREGS + FPU_D4], %f4
@@ -73,13 +115,12 @@ ENTRY(__setcontext)
 	wr	%g1, 0x0, %y
 
 	/* We specifically do not restore %g1 since we need it here as
-	   a temporary.  */
+	   a temporary, and not %g6 and %g7, which belong to the system and
+	   the thread.  */
 	ld	[%i0 + UC_MCONTEXT + MC_GREGS + GREG_G2], %g2
 	ld	[%i0 + UC_MCONTEXT + MC_GREGS + GREG_G3], %g3
 	ld	[%i0 + UC_MCONTEXT + MC_GREGS + GREG_G4], %g4
 	ld	[%i0 + UC_MCONTEXT + MC_GREGS + GREG_G5], %g5
-	ld	[%i0 + UC_MCONTEXT + MC_GREGS + GREG_G6], %g6
-	ld	[%i0 + UC_MCONTEXT + MC_GREGS + GREG_G7], %g7
 	ld	[%i0 + UC_MCONTEXT + MC_GREGS + GREG_O1], %i1
 	ld	[%i0 + UC_MCONTEXT + MC_GREGS + GREG_O2], %i2
 	ld	[%i0 + UC_MCONTEXT + MC_GREGS + GREG_O3], %i3
@@ -91,41 +132,14 @@ ENTRY(__setcontext)
 	ld	[%o0 + UC_MCONTEXT + MC_GREGS + GREG_PC], %g1
 	jmpl	%g1, %g0
 	 ld	[%o0 + UC_MCONTEXT + MC_GREGS + GREG_O0], %o0
-END(__setcontext)
+END(__context_load)
 
-weak_alias (__setcontext, setcontext)
-
-/* We add an NOP here to separate between __setcontext/__startcontext. The
-   wanted behavior that happens is: when unwinding from a function called
-   inside a makecontext() context, FDE lookup will use '&__startcontext - 1',
-   then returns NULL for no FDE found, and immediately ends the unwind, in
-   a normal fashion.
-
-   If this NOP word does not exist, FDE lookup just repeatedly finds
-   __setcontext's FDE in an infinite loop, due to the convention of using
-   'address - 1' for FDE lookup. Modifiying/deleting the below
-   __startcontext's FDE has no help on this.  */
-
+/* Where the function of a context from makecontext returns to; uc_link
+   is on the stack.  The nop and the missing unwind information end a backtrace: it
+   looks for the return address - 1.  */
 	nop
-
-/* This is the helper code which gets called if a function which is
-   registered with 'makecontext' returns.  In this case we have to
-   install the context listed in the uc_link element of the context
-   'makecontext' manipulated at the time of the 'makecontext' call.
-   If the pointer is NULL the process must terminate.  */
-
-ENTRY(__start_context)
-	ld	[%sp + (16 * 4)], %g1
-	cmp	%g1, 0
-	be,a	1f
-	 clr	%o0
-	call	__setcontext
-	 mov	%g1, %o0
-	/* If this returns (which can happen if the syscall fails) we'll
-	   exit the program with the return error value (-1).  */
-1:	call	HIDDEN_JUMPTARGET(exit)
-	 nop
-	/* The 'exit' call should never return.  In case it does cause
-	   the process to terminate.  */
+ENTRY_NOCFI(__context_start)
+	call	__context_end
+	 ld	[%sp + 64], %o0
 	unimp
-END(__start_context)
+END_NOCFI(__context_start)

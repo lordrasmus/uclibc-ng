@@ -1,16 +1,8 @@
 #include <stddef.h>
-#include <signal.h>
 #include <sys/ucontext.h>
 
 --
 
-SIG_BLOCK
-SIG_SETMASK
-
-UC_FLAGS	offsetof (ucontext_t, uc_flags)
-UC_LINK		offsetof (ucontext_t, uc_link)
-UC_SIGMASK	offsetof (ucontext_t, uc_sigmask)
-UC_STACK	offsetof (ucontext_t, uc_stack)
 UC_MCONTEXT	offsetof (ucontext_t, uc_mcontext)
 MC_GREGS	offsetof (mcontext_t, gregs)
 MC_GWINS	offsetof (mcontext_t, gwins)
