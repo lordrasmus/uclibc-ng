@@ -14,8 +14,8 @@ SSRC-y := \
 
 libc-nonshared-$(UCLIBC_HAS_THREADS_NATIVE) += $(ARCH_OUT)/libc-aeabi_read_tp.os
 libc-static-$(UCLIBC_HAS_THREADS_NATIVE) += $(ARCH_OUT)/libc-aeabi_read_tp.o
-CSRC-$(UCLIBC_HAS_CONTEXT_FUNCS) += makecontext.c
-SSRC-$(UCLIBC_HAS_CONTEXT_FUNCS) += getcontext.S setcontext.S swapcontext.S
+CSRC-$(UCLIBC_HAS_CONTEXT_FUNCS) += ucontext.c
+SSRC-$(UCLIBC_HAS_CONTEXT_FUNCS) += context.S
 
 # Is our compiler set up for EABI ?
 CC_IS_EABI_CHECK = $(filter-out -include libc-symbols.h,$(CC) $(CFLAGS))
