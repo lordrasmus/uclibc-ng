@@ -1,4 +1,4 @@
-/* Save and set current context.
+/* Context functions, the part in assembly.
    Copyright (C) 2009-2018 Free Software Foundation, Inc.
    This file is part of the GNU C Library.
 
@@ -18,11 +18,20 @@
 
 #include "ucontext-macros.h"
 
+	.hidden	__getcontext
+	.hidden	__context_switch
+	.hidden	__context_load
+	.hidden	__context_start
+	.hidden	__context_end
+
+	.text
+/* int getcontext (ucontext_t *oucp) is swapcontext without a ucp.  */
+LEAF (__getcontext)
+	mv	a1, zero
 /* int swapcontext (ucontext_t *oucp, const ucontext_t *ucp) */
-
-LEAF (__swapcontext)
-	mv	t0, a1			/* Save ucp into t0.  */
-
+	.weak	swapcontext
+	.type	swapcontext, @function
+swapcontext:
 	SAVE_INT_REG (ra,   0, a0)
 	SAVE_INT_REG (ra,   1, a0)
 	SAVE_INT_REG (sp,   2, a0)
@@ -41,7 +50,7 @@ LEAF (__swapcontext)
 	SAVE_INT_REG (s11, 27, a0)
 
 #ifndef __riscv_float_abi_soft
-	frsr a1
+	frsr	a2
 
 	SAVE_FP_REG (fs0,   8, a0)
 	SAVE_FP_REG (fs1,   9, a0)
@@ -56,19 +65,16 @@ LEAF (__swapcontext)
 	SAVE_FP_REG (fs10, 26, a0)
 	SAVE_FP_REG (fs11, 27, a0)
 
-	sw	a1, MCONTEXT_FSR(a0)
+	sw	a2, MCONTEXT_FSR(a0)
 #endif /* __riscv_float_abi_soft */
 
-/* rt_sigprocmask (SIG_SETMASK, &ucp->uc_sigmask, &oucp->uc_sigmask, _NSIG8) */
-	li	a3, _NSIG8
-	add	a2, a0, UCONTEXT_SIGMASK
-	add     a1, t0, UCONTEXT_SIGMASK
-	li	a0, SIG_SETMASK
+	tail	__context_switch
+PSEUDO_END (__getcontext)
+weak_alias (__getcontext, getcontext)
 
-	li	a7, SYS_ify (rt_sigprocmask)
-	scall
-
-	bltz	a0, 99f
+/* void __context_load (const ucontext_t *ucp) */
+LEAF (__context_load)
+	mv	t0, a0
 
 #ifndef __riscv_float_abi_soft
 	lw	t1, MCONTEXT_FSR(t0)
@@ -116,10 +122,13 @@ LEAF (__swapcontext)
 	RESTORE_INT_REG (s11, 27, t0)
 
 	jr	t1
+PSEUDO_END (__context_load)
 
-
-99:	j	__syscall_error
-
-PSEUDO_END (__swapcontext)
-
-weak_alias (__swapcontext, swapcontext)
+/* Where a context from makecontext starts: the function is in s1, uc_link in
+   s2, and the arguments and sp are set up.  */
+LEAF (__context_start)
+	cfi_undefined (ra)
+	jalr	s1
+	mv	a0, s2
+	tail	__context_end
+PSEUDO_END (__context_start)
