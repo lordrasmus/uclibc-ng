@@ -27,6 +27,7 @@ choice
 
 config CONFIG_OR1K
 	select ARCH_HAS_MMU	
+	select ARCH_HAS_UCONTEXT
 	select UCLIBC_HAS_FPU
 	select ARCH_BIG_ENDIAN
 	bool "or1k"

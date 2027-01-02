@@ -1,0 +1,9 @@
+#include <stddef.h>
+#include <sys/ucontext.h>
+
+-- Offsets of the fields in the ucontext_t structure.
+#define ucontext(member)	offsetof (ucontext_t, member)
+
+UCONTEXT_GPRS			ucontext (uc_mcontext.regs.gpr)
+-- Newer kernels call this one fpcsr.
+UCONTEXT_FPCSR			ucontext (uc_mcontext.oldmask)
