@@ -5,6 +5,7 @@
  */
 
 #include <sys/syscall.h>
+#include "m68k_pic.S"
 
 #ifndef __NR_vfork
 #define __NR_vfork __NR_fork /* uClinux-2.0 only has fork which is vfork */
@@ -33,6 +34,7 @@ __vfork:
 .Lerror:
 	/* Push back the return PC.  */
 	movel	%a0,%sp@-
+	JUMP	__syscall_error,%a0
 
 .size __vfork,.-__vfork
 weak_alias(__vfork,vfork)
