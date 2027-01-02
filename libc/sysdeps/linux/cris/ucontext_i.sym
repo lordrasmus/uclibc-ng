@@ -1,0 +1,19 @@
+#include <stddef.h>
+#include <sys/ucontext.h>
+
+-- Offsets of the fields in the ucontext_t structure.
+#define mcontext(member)	offsetof (ucontext_t, uc_mcontext.member)
+
+UCONTEXT_R10			mcontext (regs.r10)
+UCONTEXT_USP			mcontext (usp)
+#ifdef __arch_v32
+-- movem stores r0 first
+UCONTEXT_R0_R8			mcontext (regs.r0)
+UCONTEXT_R10_R13		mcontext (regs.r10)
+UCONTEXT_PC			mcontext (regs.erp)
+#else
+-- movem stores r0 last
+UCONTEXT_R0_R8			mcontext (regs.r8)
+UCONTEXT_R10_R13		mcontext (regs.r13)
+UCONTEXT_PC			mcontext (regs.irp)
+#endif

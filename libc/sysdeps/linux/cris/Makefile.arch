@@ -9,3 +9,6 @@ CSRC-y := __init_brk.c brk.c sbrk.c
 
 SSRC-y := setjmp.S __longjmp.S clone.S sysdep.S syscall.S vfork.S
 SSRC-$(UNIFIED_SYSCALL) += __uClibc_syscall.S
+
+CSRC-$(UCLIBC_HAS_CONTEXT_FUNCS) += ucontext.c
+SSRC-$(UCLIBC_HAS_CONTEXT_FUNCS) += context.S
