@@ -1,0 +1,9 @@
+#include <stddef.h>
+#include <sys/ucontext.h>
+
+-- Offsets of the fields in the ucontext_t structure.
+#define ucontext(member)	offsetof (ucontext_t, member)
+
+-- The version, followed by r1 to r31: the offset of rN is N * 4, but ra is
+-- 24, fp 25, gp 26, the PC 28 and sp 29.
+MCONTEXT			ucontext (uc_mcontext)
