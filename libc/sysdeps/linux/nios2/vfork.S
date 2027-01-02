@@ -27,9 +27,22 @@ ENTRY(__vfork)
 
     	trap
 
-	beq	r2, zero, 1f
-1:
+	bne	r7, zero, 1f
 	ret
+
+	/* __syscall_error expects the negated error number.  */
+1:	sub	r4, zero, r2
+#ifdef __PIC__
+	/* Not in r22: that is the GOT pointer of the caller.  */
+	nextpc	r3
+2:	movhi	r8, %hiadj(_gp_got - 2b)
+	addi	r8, r8, %lo(_gp_got - 2b)
+	add	r3, r3, r8
+	ldw	r8, %call(__syscall_error)(r3)
+	jmp	r8
+#else
+	jmpi	__syscall_error
+#endif
 
 END(__vfork)
 
