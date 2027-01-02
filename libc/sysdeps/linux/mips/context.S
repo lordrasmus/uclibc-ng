@@ -1,4 +1,4 @@
-/* Save and set current context.
+/* Context functions, the part in assembly.
    Copyright (C) 2009 Free Software Foundation, Inc.
    This file is part of the GNU C Library.
    Contributed by Maciej W. Rozycki <macro@codesourcery.com>.
@@ -24,31 +24,38 @@
 
 #include "ucontext_i.h"
 
-/* int swapcontext (ucontext_t *oucp, const ucontext_t *ucp) */
+	.hidden	__getcontext
+	.hidden	__context_switch
+	.hidden	__context_load
+	.hidden	__context_start
+	.hidden	__context_end
 
 	.text
+/* int getcontext (ucontext_t *oucp) is swapcontext without a ucp.  */
+NESTED (__getcontext, 0, ra)
+#ifdef __PIC__
+	PTR_ADDIU t9, swapcontext - __getcontext
+#endif
+	move	a1, zero
+PSEUDO_END (__getcontext)
+weak_alias (__getcontext, getcontext)
+	/* Falls through.  */
+
+/* int swapcontext (ucontext_t *oucp, const ucontext_t *ucp) */
 LOCALSZ = 0
-ARGSZ = 0
 MASK = 0x00000000
 #ifdef __PIC__
 LOCALSZ = 1						/* save gp */
-#endif
-#if _MIPS_SIM != _ABIO32
-ARGSZ = 1						/* save a1 */
-# ifdef __PIC__
+# if _MIPS_SIM != _ABIO32
 MASK = 0x10000000
 # endif
 #endif
-FRAMESZ = (((ARGSZ + LOCALSZ) * SZREG) + ALSZ) & ALMASK
-GPOFF = FRAMESZ - ((ARGSZ + 1) * SZREG)
-#if _MIPS_SIM != _ABIO32
-A1OFF = FRAMESZ - (1 * SZREG)				/* callee-allocated */
-#else
-A1OFF = FRAMESZ + (1 * SZREG)				/* caller-allocated */
-#endif
+FRAMESZ = ((LOCALSZ * SZREG) + ALSZ) & ALMASK
+GPOFF = FRAMESZ - (1 * SZREG)
 
-NESTED (__swapcontext, FRAMESZ, ra)
-	.mask	MASK, -(ARGSZ * SZREG)
+NESTED (swapcontext, FRAMESZ, ra)
+	.weak	swapcontext
+	.mask	MASK, 0
 	.fmask	0x00000000, 0
 
 #ifdef __PIC__
@@ -63,7 +70,7 @@ NESTED (__swapcontext, FRAMESZ, ra)
 # endif
 
 	PTR_ADDIU sp, -FRAMESZ
-	SETUP_GP64 (GPOFF, __swapcontext)
+	SETUP_GP64 (GPOFF, swapcontext)
 	SAVE_GP (GPOFF)
 
 #else  /* ! __PIC__ */
@@ -117,20 +124,24 @@ NESTED (__swapcontext, FRAMESZ, ra)
 	sw	v1, MCONTEXT_FPC_CSR(a0)
 #endif /* __mips_hard_float */
 
-	REG_S	a1, A1OFF(sp)
+#ifdef __PIC__
+	PTR_LA	t9, __context_switch
+	RESTORE_GP64
+	PTR_ADDIU sp, FRAMESZ
+	jr	t9
+#else
+	j	__context_switch
+#endif
+PSEUDO_END (swapcontext)
 
-/* rt_sigprocmask (SIG_SETMASK, &ucp->uc_sigmask, &oucp->uc_sigmask, _NSIG8) */
-	li	a3, _NSIG8
-	PTR_ADDU a2, a0, UCONTEXT_SIGMASK
-	PTR_ADDU a1, a1, UCONTEXT_SIGMASK
-	li	a0, SIG_SETMASK
+/* void __context_load (const ucontext_t *ucp) */
+NESTED (__context_load, 0, ra)
+	/* Check for the magic flag.  */
+	li	v0, 1
+	REG_L	v1, (0 * SZREG + MCONTEXT_GREGS)(a0)	/* zero */
+	bne	v0, v1, 98f
 
-	li	v0, SYS_ify (rt_sigprocmask)
-	syscall
-	bnez	a3, 99f
-
-	REG_L	v0, A1OFF(sp)
-
+	move	v0, a0
 #ifdef __mips_hard_float
 # if _MIPS_SIM == _ABI64
 	l.d	fs0, (24 * SZREG + MCONTEXT_FPREGS)(v0)
@@ -188,17 +199,63 @@ NESTED (__swapcontext, FRAMESZ, ra)
 	move	v0, zero
 	jr	t9
 
-99:
+98:
+	/* This is a context obtained from a signal handler.
+	   Perform a full restore by pushing the context
+	   passed onto a simulated signal frame on the stack
+	   and call the signal return syscall as if a signal
+	   handler exited normally.  */
+	PTR_ADDIU sp, -((RT_SIGFRAME_SIZE + ALSZ) & ALMASK)
+
+	/* Only ucontext is referred to from rt_sigreturn,
+	   copy it.  */
+	PTR_ADDIU t1, sp, RT_SIGFRAME_UCONTEXT
+	li	t3, ((UCONTEXT_SIZE + SZREG - 1) / SZREG) - 1
+0:
+	REG_L	t2, (a0)
+	PTR_ADDIU a0, SZREG
+	REG_S	t2, (t1)
+	PTR_ADDIU t1, SZREG
+	.set	noreorder
+	bgtz	t3, 0b
+	 addiu	t3, -1
+	.set	reorder
+
+/* rt_sigreturn () -- no arguments, sp points to struct rt_sigframe.  */
+	li	v0, SYS_ify (rt_sigreturn)
+	syscall
+
+	/* A successful rt_sigreturn never returns.  */
+1:
+	lb	zero, (zero)
+	b	1b
+PSEUDO_END (__context_load)
+
+/* Where a context from makecontext starts: the function is in s0, uc_link in
+   s2, and the arguments and sp are set up.  There is no unwind information,
+   which ends a backtrace.  */
+NESTED (__context_start, 0, ra)
 #ifdef __PIC__
-	PTR_LA	t9, JUMPTARGET (__syscall_error)
-	RESTORE_GP64
-	PTR_ADDIU sp, FRAMESZ
-	jr	t9
-
-#else  /* ! __PIC__ */
-
-	j	JUMPTARGET (__syscall_error)
-#endif /* ! __PIC__ */
-PSEUDO_END (__swapcontext)
-
-weak_alias (__swapcontext, swapcontext)
+# if _MIPS_SIM == _ABIO32
+	SETUP_GP
+	move	s1, gp
+# else
+	.cpsetup t9, s1, __context_start
+# endif
+	move	t9, s0
+	jalr	t9
+# if _MIPS_SIM == _ABIO32
+	move	gp, s1
+# endif
+	move	a0, s2
+	PTR_LA	t9, __context_end
+	jalr	t9
+#else
+	jalr	s0
+	move	a0, s2
+	jal	__context_end
+#endif
+1:
+	lb	zero, (zero)
+	b	1b
+PSEUDO_END (__context_start)
