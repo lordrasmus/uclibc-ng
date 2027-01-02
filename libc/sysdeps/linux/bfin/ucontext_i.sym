@@ -1,0 +1,17 @@
+#include <stddef.h>
+#include <sys/ucontext.h>
+
+-- Offsets of the fields in the ucontext_t structure.
+#define mcontext(member)	offsetof (ucontext_t, uc_mcontext.member)
+
+UCONTEXT_GREGS			mcontext (gregs)
+
+-- <sys/ucontext.h> does not define them, the names clash with gcc's.
+REG_R0				0
+REG_R7				7
+REG_P0				8
+REG_P4				12
+REG_P5				13
+REG_USP				14
+REG_PC				21
+REG_FP				23

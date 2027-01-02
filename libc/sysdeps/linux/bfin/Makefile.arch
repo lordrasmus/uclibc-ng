@@ -13,3 +13,6 @@ SSRC-y := __longjmp.S setjmp.S bsd-_setjmp.S vfork.S
 CSRC-$(UCLIBC_LINUX_SPECIFIC) += cacheflush.c
 
 ARCH_HEADERS := bfin_fixed_code.h bfin_l1layout.h bfin_sram.h
+
+CSRC-$(UCLIBC_HAS_CONTEXT_FUNCS) += ucontext.c
+SSRC-$(UCLIBC_HAS_CONTEXT_FUNCS) += context.S
