@@ -7,3 +7,6 @@
 
 CSRC-y :=
 SSRC-y := clone.S setjmp.S __longjmp.S vfork.S
+
+CSRC-$(UCLIBC_HAS_CONTEXT_FUNCS) += ucontext.c
+SSRC-$(UCLIBC_HAS_CONTEXT_FUNCS) += context.S
