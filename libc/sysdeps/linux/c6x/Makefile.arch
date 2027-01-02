@@ -11,3 +11,6 @@ CSRC-$(UCLIBC_FORMAT_DSBT_ELF) += find_exidx.c
 SSRC-y := __longjmp.S bsd-_setjmp.S bsd-setjmp.S clone.S setjmp.S _vfork.S
 
 libc-nonshared-y += $(ARCH_OUT)/c6xabi_unwind_cpp_pr.o
+
+CSRC-$(UCLIBC_HAS_CONTEXT_FUNCS) += ucontext.c
+SSRC-$(UCLIBC_HAS_CONTEXT_FUNCS) += context.S
