@@ -1,0 +1,16 @@
+#include <stddef.h>
+#include <sys/ucontext.h>
+
+-- Offsets of the fields in the ucontext_t structure.
+#define ucontext(member)	offsetof (ucontext_t, member)
+#define mcontext(member)	ucontext (uc_mcontext.regs.member)
+
+MCONTEXT_BLINK			mcontext (scratch.blink)
+MCONTEXT_FP			mcontext (scratch.fp)
+MCONTEXT_GP			mcontext (scratch.gp)
+MCONTEXT_SP			mcontext (scratch.sp)
+MCONTEXT_R0			mcontext (scratch.r0)
+MCONTEXT_R13			mcontext (callee.r13)
+-- Unused by the kernel.
+MCONTEXT_FPU_CTRL		mcontext (pad)
+MCONTEXT_FPU_STATUS		mcontext (pad2)

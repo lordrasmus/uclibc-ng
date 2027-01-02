@@ -8,6 +8,7 @@ config TARGET_ARCH
 config FORCE_OPTIONS_FOR_ARCH
 	bool
 	default y
+	select ARCH_HAS_UCONTEXT
 	select ARCH_ANY_ENDIAN
 
 config CONFIG_ARC_HAS_ATOMICS
