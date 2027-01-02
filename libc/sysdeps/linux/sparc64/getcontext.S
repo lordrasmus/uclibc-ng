@@ -36,6 +36,7 @@ ENTRY(__getcontext)
 	stx	%o3, [%o0 + UC_M_NPC]
 #if SIGMASK_WORDS == 1
 	stx	%o4, [%o0 + UC_SIGMASK]
+	stx	%fsr, [%o0 + UC_M_FSR]	/* The trap leaves it out.  */
 #else
 # error Adjust __getcontext
 #endif

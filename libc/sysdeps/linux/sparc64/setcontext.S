@@ -32,6 +32,7 @@ ENTRY(__setcontext)
 
 1:	ldx	[%o0 + UC_SIGMASK], %o2
 	stx	%o2, [%o0 + __UC_SIGMASK]
+	ldx	[%o0 + UC_M_FSR], %fsr	/* The trap leaves it as it is.  */
 	ta	0x6f
 
 END(__setcontext)
