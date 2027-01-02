@@ -20,7 +20,6 @@ not, see <http://www.gnu.org/licenses/>.  */
 
 	.global	_start
 	.global __exit
-	.global atexit
 	.global main
 
 #ifdef __H8300S__
@@ -70,16 +69,6 @@ __exit:
 	sub.l	er0,er0
 	inc.l	#1,er0		 /* __NR_exit */
 	trapa	#0
-
-/*
- *	this was needed for gcc/g++-builds,  atexit was not getting included
- *	for some stupid reason,  this gets us a compiler
- */
-empty_func:
-	rts
-	.weak atexit
-	atexit = empty_func
-
 
 /* Define a symbol for the first piece of initialized data.  */
 	.data
