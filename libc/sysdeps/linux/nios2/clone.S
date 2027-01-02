@@ -62,11 +62,12 @@ ENTRY(__clone)
 	/* __syscall_error expects the negated error number.  */
 	sub	r4, zero, r2
 #ifdef __PIC__
-	nextpc	r22
+	/* Not in r22: that is the GOT pointer of the caller.  */
+	nextpc	r3
 1:	movhi	r8, %hiadj(_gp_got - 1b)
 	addi	r8, r8, %lo(_gp_got - 1b)
-	add	r22, r22, r8
-	ldw	r8, %call(__syscall_error)(r22)
+	add	r3, r3, r8
+	ldw	r8, %call(__syscall_error)(r3)
 	jmp	r8
 #else
 	jmpi	__syscall_error
