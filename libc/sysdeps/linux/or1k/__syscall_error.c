@@ -17,13 +17,13 @@
 
 #include <errno.h>
 
-long __syscall_error (int err_no);
+long __syscall_error (int err_no) attribute_hidden;
 
 /* This routine is jumped to by all the syscall handlers, to stash
  * an error number into errno.  */
 long __syscall_error (int err_no)
 {
-	__set_errno (err_no);
+	__set_errno (-err_no);
 	return -1;
 }
 
