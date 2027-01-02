@@ -1,19 +1,10 @@
-#include <inttypes.h>
-#include <signal.h>
 #include <stddef.h>
 #include <sys/ucontext.h>
 #include <asm/sigcontext.h>
 
-SIG_BLOCK
-SIG_SETMASK
-
-_NSIG8				(_NSIG / 8)
-
 -- Offsets of the fields in the ucontext_t structure.
 #define ucontext(member)	offsetof (ucontext_t, member)
 #define mcontext(member)	ucontext (uc_mcontext.member)
-
-UCONTEXT_SIGMASK		ucontext (uc_sigmask)
 
 oX0				mcontext (regs)
 oSP				mcontext (sp)
