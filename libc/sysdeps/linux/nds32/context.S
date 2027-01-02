@@ -67,7 +67,8 @@ swapcontext:
 END (__getcontext)
 weak_alias (__getcontext, getcontext)
 
-/* void __context_load (const ucontext_t *ucp) */
+/* void __context_load (const ucontext_t *ucp)
+   Without $r25: that is the thread pointer, it belongs to the thread.  */
 ENTRY (__context_load)
 #ifdef __NDS32_ABI_2FP_PLUS__
 	addi	$r2, $r0, UCONTEXT_FDREGS
@@ -106,7 +107,9 @@ ENTRY (__context_load)
 	addi	$r15, $r0, UCONTEXT_GREGS + 4
 	lmw.bim	$r1, [$r15], $r14
 	addi	$r15, $r15, 4
-	lmw.bim	$r16, [$r15], $r25, #0xf
+	lmw.bim	$r16, [$r15], $r24, #0
+	addi	$r15, $r15, 4
+	lmw.bim	$sp, [$r15], $sp, #0xf
 	lwi	$r15, [$r0 + UCONTEXT_PC]
 	lwi	$r0, [$r0 + UCONTEXT_GREGS]
 	jr	$r15
