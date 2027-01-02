@@ -104,7 +104,15 @@ ENTRY (__context_load)
 	ldmia	r14, {r0-r11}
 	ldr	r13, [r14, #(MCONTEXT_ARM_SP - MCONTEXT_ARM_R0)]
 	add	r14, r14, #(MCONTEXT_ARM_LR - MCONTEXT_ARM_R0)
+#if defined __ARM_ARCH_4T__ || defined __thumb2__
+	/* On ARMv4T loading pc does not change to Thumb, and Thumb cannot load
+	   lr and pc at once.  */
+	ldr	r12, [r14, #(MCONTEXT_ARM_PC - MCONTEXT_ARM_LR)]
+	ldr	r14, [r14]
+	BX (r12)
+#else
 	ldmia	r14, {r14, pc}
+#endif
 END (__context_load)
 
 /* Where a context from makecontext starts: the function is in r4, uc_link in
