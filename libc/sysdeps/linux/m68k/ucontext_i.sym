@@ -1,0 +1,14 @@
+#include <stddef.h>
+#include <sys/ucontext.h>
+
+-- Offsets of the fields in the ucontext_t structure.
+#define ucontext(member)	offsetof (ucontext_t, member)
+#define greg(num)		ucontext (uc_mcontext.gregs[num])
+
+MCONTEXT_D2			greg (R_D2)
+MCONTEXT_A2			greg (R_A2)
+MCONTEXT_SP			greg (R_SP)
+MCONTEXT_PC			greg (R_PC)
+MCONTEXT_FPCR			ucontext (uc_mcontext.fpregs.f_pcr)
+MCONTEXT_FPSR			ucontext (uc_mcontext.fpregs.f_psr)
+MCONTEXT_FP2			ucontext (uc_mcontext.fpregs.f_fpregs[2])
