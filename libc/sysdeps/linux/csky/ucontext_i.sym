@@ -1,0 +1,18 @@
+#include <stddef.h>
+#include <sys/ucontext.h>
+
+#ifndef __CSKYABIV2__
+# error "the context functions need the second version of the ABI"
+#endif
+
+-- Offsets of the fields in the ucontext_t structure.
+#define ucontext(member)	offsetof (ucontext_t, member)
+#define mcontext(member)	ucontext (uc_mcontext.sc_pt_regs.member)
+
+MCONTEXT_LR			mcontext (lr)
+MCONTEXT_PC			mcontext (pc)
+MCONTEXT_SP			mcontext (usp)
+MCONTEXT_A0			mcontext (a0)
+MCONTEXT_R4			mcontext (regs)
+MCONTEXT_R16			mcontext (exregs)
+MCONTEXT_FCR			ucontext (uc_mcontext.sc_user_fp.fcr)

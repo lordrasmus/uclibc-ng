@@ -8,4 +8,5 @@ config FORCE_OPTIONS_FOR_ARCH
 	select ARCH_ANY_ENDIAN
 	select ARCH_USE_MMU
 	select ARCH_HAS_MMU
+	select ARCH_HAS_UCONTEXT
 
