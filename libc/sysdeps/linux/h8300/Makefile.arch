@@ -8,3 +8,6 @@
 CSRC-y := brk.c ptrace.c
 
 SSRC-y := __longjmp.S bsd-_setjmp.S bsd-setjmp.S clone.S setjmp.S vfork.S
+
+CSRC-$(UCLIBC_HAS_CONTEXT_FUNCS) += ucontext.c
+SSRC-$(UCLIBC_HAS_CONTEXT_FUNCS) += context.S
