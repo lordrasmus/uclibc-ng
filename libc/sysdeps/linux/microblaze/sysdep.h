@@ -92,7 +92,7 @@
 
 #define SYSCALL_ERROR_LABEL_DCL 0
 #ifdef __PIC__
-# if defined _LIBC_REENTRANT
+# if defined _LIBC_REENTRANT || defined __UCLIBC_HAS_THREADS__
 #  define SYSCALL_ERROR_HANDLER                     \
 SYSCALL_ERROR_LABEL_DCL:                            \
     addik r1,r1,-16;                                \
