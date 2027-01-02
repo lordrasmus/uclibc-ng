@@ -31,7 +31,7 @@ ENTRY(__vfork)
 	scall SYS_ify(clone)
 	;;
 	/* If PID < 0 then it's an error, else, simply return */
-	cb.dltz $r0 ? err
+	cb.dltz $r0 ? L(err)
 	;;
 	ret
 	;;
