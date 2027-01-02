@@ -16,7 +16,7 @@ __syscall_error:
 #else
 	mov.l	r12, @-r15
 	sts.l	pr, @-r15
-#ifdef SHARED
+#ifdef __PIC__
 	mova	.LG, r0
 	mov.l	.LG, r12
 	add	r0, r12
@@ -43,7 +43,7 @@ __syscall_error:
 
 #ifdef __SH_FDPIC__
 1:	.long   __errno_location@GOTFUNCDESC
-#elif defined __HAVE_SHARED__
+#elif defined __PIC__
 1:	.long   __errno_location@GOT
 .LG:	.long	_GLOBAL_OFFSET_TABLE_
 #else
