@@ -60,6 +60,11 @@ $(ARCH_OUT)/ucontext_i.h: $(ARCH_DIR)/ucontext_i.sym
 
 pregen-headers-$(UCLIBC_HAS_CONTEXT_FUNCS) += $(ARCH_OUT)/ucontext_i.h
 
+# The first build has no dependency file yet that names the header.
+ifeq ($(UCLIBC_HAS_CONTEXT_FUNCS),y)
+$(ARCH_OBJS-y) $(ARCH_OBJS-y:.o=.os): | $(ARCH_OUT)/ucontext_i.h
+endif
+
 headers_clean-$(UCLIBC_HAS_CONTEXT_FUNCS) += \
 	HEADERCLEAN_$(subst $(top_builddir),,$(ARCH_OUT)/ucontext_i)
 
