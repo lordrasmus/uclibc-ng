@@ -30,15 +30,11 @@ ENTRY(__vfork)
 	DO_CALL (vfork, 0)
 	addik	r12,r0,-4095
 	cmpu	r12,r12,r3
-	bgei	r12,1f
+	bgei	r12,SYSCALL_ERROR_LABEL
 	rtsd	r15,8
 	nop
 
-1:      rsubk   r3,r3,r0
-        rtsd    r15,8
-        addik   r3,r0,-1        /* delay slot.  */
-
-END(__vfork)
+PSEUDO_END(__vfork)
 
 weak_alias(__vfork, vfork)
 libc_hidden_def(vfork)

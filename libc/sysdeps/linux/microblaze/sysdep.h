@@ -40,11 +40,7 @@
 
 /* We don't want the label for the error handler to be visible in the symbol
    table when we define it here.  */
-# ifdef __PIC__
-#  define SYSCALL_ERROR_LABEL 0f
-# else
-#  define SYSCALL_ERROR_LABEL __syscall_error
-# endif
+# define SYSCALL_ERROR_LABEL 0f
 
 # define DO_CALL(syscall_name, args)                \
     addik r12,r0,SYS_ify (syscall_name);            \
@@ -94,8 +90,8 @@
 # define ret_ERRVAL                                 \
   rtsd r15,8; rsubk r3,r3,r0;
 
+#define SYSCALL_ERROR_LABEL_DCL 0
 #ifdef __PIC__
-# define SYSCALL_ERROR_LABEL_DCL 0
 # if defined _LIBC_REENTRANT
 #  define SYSCALL_ERROR_HANDLER                     \
 SYSCALL_ERROR_LABEL_DCL:                            \
@@ -127,7 +123,11 @@ SYSCALL_ERROR_LABEL_DCL:                            \
     addik r3,r0,-1;
 # endif /* _LIBC_REENTRANT.  */
 #else
-#  define SYSCALL_ERROR_HANDLER  /* Nothing here; code in sysdep.S is used.  */
+/* __syscall_error is a C function and takes the result as its argument.  */
+# define SYSCALL_ERROR_HANDLER                      \
+SYSCALL_ERROR_LABEL_DCL:                            \
+    addk  r5,r3,r0;                                 \
+    bri   __syscall_error;
 #endif /* PIC.  */
 
 #endif
